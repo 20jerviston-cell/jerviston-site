@@ -1,0 +1,179 @@
+---
+/**
+ * HeroScrollFilm.astro
+ * ============================================================================
+ * 首屏英雄区(hero)组件:包裹 scroll-film.ts 那个 canvas 帧序列引擎。
+ *
+ * 【不可妥协的规则,写在最前面】
+ * 1. LCP(Largest Contentful Paint)元素必须是一张普通 <img>,不能依赖 JS。
+ *    浏览器测 LCP 是在渲染完成时刻测的,如果最大内容元素要等 JS 下载、解析、
+ *    执行、再发一个 canvas 绘制请求才出现,LCP 分数会非常差。所以下面一定有
+ *    一张 eager + fetchpriority="high" 的静态 <img>,它在 canvas 逻辑跑起来
+ *    之前就已经可见。
+ * 2. 所有文案(H1、副标题、CTA 文本)必须写在正常文档流的 HTML 里,不能由 JS
+ *    注入或由 JS 切换可见性。这不是"渐进增强"的锦上添花建议,是硬性规则:
+ *    JS 加载失败、被浏览器扩展拦截、执行报错,文案必须原样在场。JS 只允许做
+ *    "锦上添花"的动效增强,绝不允许成为内容能否显示的先决条件。
+ * ============================================================================
+ */
+
+export interface Props {
+  /** 桌面档帧目录基础路径,例如 "/hero-frames/desktop"。由调用方按实际部署路径传入。 */
+  desktopFramesBase: string;
+  /** 移动档帧目录基础路径,例如 "/hero-frames/mobile"。 */
+  mobileFramesBase: string;
+  /** 桌面档总帧数,需要和 extract-frames.sh 实际产出的帧数一致。 */
+  desktopFrameCount?: number;
+  /** 移动档总帧数,需要和 extract-frames.sh 实际产出的帧数一致。 */
+  mobileFrameCount?: number;
+  /** frame-0000.webp 的完整路径,同时作为 <img> poster 和 canvas 的第一帧来源。 */
+  posterSrc: string;
+}
+
+const {
+  desktopFramesBase,
+  mobileFramesBase,
+  desktopFrameCount = 110,
+  mobileFrameCount = 70,
+  posterSrc,
+} = Astro.props;
+---
+
+<!--
+  外层是一个"高度较大"的滚动轨道(scroll track):它的高度决定了整段
+  scrubbing 动效要滚动多久才能播完。canvas 用 position: sticky 吸附在
+  视口内,轨道本身的高度(比如 300vh)才是真正的"进度条"。
+  这个比例(轨道高度 / 视口高度)由 Kimi 按最终设计稿调,这里给一个
+  可用的默认值,不是最终数值。
+-->
+<section
+  id="hero-scroll-track"
+  class="relative"
+  style="height: 300vh;"
+  aria-label="Hero"
+>
+  <div class="sticky top-0 h-screen w-full overflow-hidden">
+    <!--
+      静态 poster:这是真正的 LCP 元素。
+      - fetchpriority="high":告诉浏览器这是本页最优先要下载的图片。
+      - loading="eager":显式禁用懒加载(默认就是 eager,这里写出来是为了
+        不给未来"顺手加个 loading=lazy"的人留坑)。
+      - decoding="async":避免图片解码阻塞主线程首次渲染。
+      canvas 稍后会用 CSS 盖在它上面;JS 初始化成功后两者视觉上完全重合
+      (都是同一张 frame-0000),用户不会看到跳变。JS 失败时,这张 <img>
+      本来就一直可见,画面不会开天窗。
+    -->
+    <img
+      src={posterSrc}
+      alt=""
+      role="presentation"
+      fetchpriority="high"
+      loading="eager"
+      decoding="async"
+      class="absolute inset-0 h-full w-full object-cover"
+    />
+
+    <!--
+      canvas 覆盖在 poster 之上。opacity 由内联脚本在 canvas 成功画出第一帧
+      之后才切到 1,避免"canvas 已经在 DOM 里但还没画任何内容"时露出一块
+      黑色/透明区域盖住下面的 poster。这里用 CSS class 切换而不是 JS 直接
+      操作 style,方便和 Tailwind 的过渡类配合。
+    -->
+    <canvas
+      id="hero-canvas"
+      class="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-300 ease-out"
+      aria-hidden="true"
+    ></canvas>
+
+    <!--
+      noscript 兜底:JS 被禁用时,poster 已经足够作为整个 hero 的视觉呈现,
+      这里额外提供一次显式的静态图片声明,确保没有任何依赖 JS 才能显示的
+      视觉内容。多数浏览器不会执行 noscript 内的资源请求(因为 poster 已经
+      加载过了),这里主要是语义上的声明,成本极低。
+    -->
+    <noscript>
+      <img
+        src={posterSrc}
+        alt=""
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+    </noscript>
+
+    <!--
+      ============================================================
+      文案层:硬性规则,所有 hero 文案都在这里,是普通文档流里的真实
+      DOM 文本节点,JS 完全不参与它们的可见性、内容或加载。
+      下面只放占位注释,禁止在这个参考实现里编造营销文案,真实文案由
+      website/COPY.md 提供,Kimi 替换时直接替换文本内容,不要改变
+      这段的 DOM 结构(结构本身承载了可访问性和布局约定)。
+      ============================================================
+    -->
+    <div class="relative z-10 flex h-full w-full flex-col items-start justify-center px-6 md:px-16">
+      <h1 class="max-w-2xl font-display text-4xl md:text-6xl">
+        {/* COPY: see website/COPY.md → Hero → H1 */}
+      </h1>
+      <p class="mt-4 max-w-xl font-body text-lg md:text-xl">
+        {/* COPY: see website/COPY.md → Hero → Subhead */}
+      </p>
+      <div class="mt-8 flex flex-wrap gap-4">
+        <a href="#contact" class="inline-block rounded-md px-6 py-3 font-body">
+          {/* COPY: see website/COPY.md → Hero → Primary CTA */}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script define:vars={{ desktopFramesBase, mobileFramesBase, desktopFrameCount, mobileFrameCount }}>
+  /**
+   * 这个 <script> 块用 define:vars 把 Astro props 注入为普通全局变量,
+   * 因为 Astro 的内联脚本默认会被当成模块处理、且不能直接 import 相对路径的
+   * .ts 文件用于生产构建(取决于打包配置)。真正的引擎逻辑在下面通过动态
+   * import() 加载,这样才能拿到完整的 TypeScript 模块解析和摇树优化。
+   *
+   * client:load 语义上等价于"这段脚本在页面 load 后立刻执行一次"，这里
+   * 用一个立即执行的异步函数模拟同样的时机，并做好清理绑定。
+   */
+  (async () => {
+    // 双重保险的 SSR/环境守卫,虽然 <script> 标签本身只在浏览器执行,
+    // 但保留这个 guard 是为了这段代码在被复制到其他上下文时依然安全。
+    if (typeof window === 'undefined') return;
+
+    const canvas = document.getElementById('hero-canvas');
+    const trigger = document.getElementById('hero-scroll-track');
+    if (!(canvas instanceof HTMLCanvasElement) || !trigger) {
+      // DOM 结构被意外改动导致找不到元素时,静默放弃动效,
+      // 静态 poster 和文案依然完整可见,不影响页面可用性。
+      return;
+    }
+
+    // 动态 import:把 scroll-film 引擎和它的 gsap 依赖从主 bundle 里拆出去,
+    // 只有真正需要 scrubbing 效果时才下载执行,减少首屏 JS 体积。
+    const { initScrollFilm } = await import('../reference/scroll-film');
+
+    const instance = initScrollFilm({
+      canvas,
+      triggerElement: trigger,
+      frameUrl: (tier, frameIndex) => {
+        const base = tier === 'desktop' ? desktopFramesBase : mobileFramesBase;
+        const padded = String(frameIndex).padStart(4, '0');
+        return `${base}/frame-${padded}.webp`;
+      },
+      desktopFrameCount,
+      mobileFrameCount,
+      onFrameTierChange: () => {
+        // 第一次成功建立分档(意味着第 0 帧已经在加载/绘制路径上)之后,
+        // 把 canvas 从透明切到不透明,和下方的 poster 做一次柔和交接。
+        canvas.classList.remove('opacity-0');
+      },
+    });
+
+    // 教学要点(给 Kimi 的注释):client:load 岛屿在 Astro 里通常不会像
+    // React 组件那样有天然的 "unmount" 钩子,页面导航(尤其是做了
+    // View Transitions 的站点)才是真正需要手动 destroy 的时机。
+    // pagehide 覆盖标签关闭/切走的场景;astro:before-swap 覆盖 Astro
+    // View Transitions 场景。两个都注册,任意一个先触发都执行清理。
+    window.addEventListener('pagehide', () => instance.destroy(), { once: true });
+    document.addEventListener('astro:before-swap', () => instance.destroy(), { once: true });
+  })();
+</script>
