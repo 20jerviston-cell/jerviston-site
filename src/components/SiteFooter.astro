@@ -1,0 +1,25 @@
+---
+/**
+ * SiteFooter.astro — 逐字 COPY.md §6 Footer。
+ * 决策(2026-08-05):品牌名 Jerviston Co.,无法律后缀(SSM 注册未确认);
+ * 不放信任徽章、"as seen in"、客户 logo 墙(BRIEF §5.6)。
+ */
+import { Image } from 'astro:assets';
+import logoSymbol from '../assets/logo-symbol.webp';
+---
+
+<footer class="border-t border-graphite/25 px-6 py-12 md:px-16">
+  <div class="mx-auto flex max-w-5xl flex-col items-start gap-6">
+    <div class="flex items-center gap-3">
+      <Image src={logoSymbol} alt="" width={36} height={36} class="h-9 w-9" />
+      <span class="font-display text-xl tracking-wide">Jerviston</span>
+    </div>
+
+    <p class="font-body text-sm text-bone/80">Jerviston Co.</p>
+    <p class="max-w-md font-body text-sm leading-relaxed text-graphite">
+      n8n automation systems for recruiting agencies, B2B marketing agencies, and high-ticket coaches.
+    </p>
+
+    <p class="font-body text-xs text-graphite/70">© 2026 Jerviston Co. · jerviston.com. All rights reserved.</p>
+  </div>
+</footer>

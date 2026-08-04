@@ -1,162 +1,174 @@
 ---
 /**
- * AudiencePaths.astro
- * ============================================================================
- * 三个受众分支的选项卡(招聘代理 / B2B 营销代理 / 高价教练之类,具体文案见
- * COPY.md)。用纯 CSS 的 radio-input + label 模式实现"选中态切换"，而不是
- * 常见的 JS onClick 切换 display/aria-selected 的做法。
- *
- * 【为什么用 radio+CSS 而不是 JS 驱动的 tabs】
- * 1. 容错性:三个面板的完整内容永远都在真实 DOM 里,同时存在。JS 报错、
- *    脚本被拦截、hydration 失败,这些情况下"JS 驱动切换可见性"的实现会让
- *    用户永久卡在第一个面板、看不到另外两个受众的内容,对于一个把三类
- *    受众都当成潜在客户的营销页,这相当于让 2/3 的目标客户看不到为他们
- *    写的内容。radio+CSS 模式下,即使 GSAP 完全没跑起来,原生的
-     :checked 选择器依然能完成"点哪个显示哪个"的核心交互,因为它是
- *    浏览器内建行为,不依赖任何脚本执行。
- * 2. 键盘可访问性是免费的:原生 radio group 自带 Tab 键把焦点带入分组、
- *    方向键在组内切换选中项的行为,不需要我们手写 roving tabindex。
- * 3. GSAP 在这个模式里只被允许做"锦上添花"的交叉淡入淡出,绝不允许
- *    接管"哪个面板可见"这件事本身,那件事永远由 CSS 的 :checked
- *    选择器决定。
- *
- * 无障碍说明:
- * - 用 role="tablist" / role="tab" / role="tabpanel" 是 WAI-ARIA 的标准
- *   tabs 模式,但标准模式假设"面板通过 JS 切换 hidden 属性"。这里我们
- *   刻意选择更朴素的 radiogroup 语义(role="radiogroup",每个 label 是
- *   一个可聚焦的选项),因为它和"面板始终在 DOM 里、只是视觉上被 CSS
- *   隐藏"这个实现事实更一致,不会让屏幕阅读器用户以为面板被移除了。
- * - 每个面板本身有 aria-labelledby 指回对应的 label,面板内容对屏幕阅读器
- *   始终可达(inert 内容用 CSS 挪出视口而不是用 hidden/display:none 完全
- *   移出可访问性树,这样 Ctrl+F 页内查找也能找到未选中面板里的文字)。
- * ============================================================================
+ * AudiencePaths.astro — 逐字 COPY.md §3 三个受众 tab。
+ * 纯 CSS radio+label 状态机(结构与状态机逻辑照抄 website/reference,
+ * 这是刻意的可靠性设计,不改成 JS 驱动 tabs;三个面板永远在真实 DOM 里)。
+ * GSAP 只做可选的交叉淡入淡出装饰。
  */
+import { Image } from 'astro:assets';
+import imgRecruiting from '../assets/audience-recruiting.webp';
+import imgB2B from '../assets/audience-b2b-agency.webp';
+import imgCoach from '../assets/audience-coach.webp';
 ---
 
-<section id="audience-paths" class="relative px-6 py-16 md:px-16" aria-label="Audience paths">
-  <h2 class="mb-8 font-display text-3xl md:text-4xl">
-    {/* COPY: see website/COPY.md → AudiencePaths → Section heading */}
-  </h2>
+<section id="audience-paths" class="relative border-t border-graphite/25 px-6 py-20 md:px-16" aria-labelledby="audience-h2">
+  <div class="mx-auto max-w-5xl">
+    <h2 id="audience-h2" class="mb-10 font-display text-3xl md:text-5xl">Built for how you actually work</h2>
 
-  <!--
-    这个 div 是纯 CSS 状态机的容器:三个隐藏的 radio input + 三个可见的
-    label(作为可点击的选项卡按钮)+ 三个面板。CSS 用 peer 选择器
-    (Tailwind 的 peer/peer-checked)根据"哪个 radio 被选中"来决定
-    对应面板的样式,不需要任何 JS 就能完成基本交互。
-  -->
-  <div class="audience-tabs" data-audience-tabs>
-    <!--
-      三个 radio input 必须共享同一个 name 才能组成互斥分组。
-      默认选中第一个(checked),保证无 JS 环境下页面一加载就有一个
-      面板处于可见状态,不会出现"三个面板全部收起、什么都看不到"的情况。
-      视觉上隐藏用 class="sr-only"(clip 而非 display:none),保留可
-      聚焦性和屏幕阅读器可读性。
-    -->
-    <input
-      type="radio"
-      name="audience"
-      id="audience-1"
-      class="sr-only peer/a1"
-      checked
-      aria-describedby="audience-panel-1"
-    />
-    <input
-      type="radio"
-      name="audience"
-      id="audience-2"
-      class="sr-only peer/a2"
-      aria-describedby="audience-panel-2"
-    />
-    <input
-      type="radio"
-      name="audience"
-      id="audience-3"
-      class="sr-only peer/a3"
-      aria-describedby="audience-panel-3"
-    />
+    <div class="audience-tabs" data-audience-tabs>
+      <input type="radio" name="audience" id="audience-1" class="sr-only peer/a1" checked aria-describedby="audience-panel-1" />
+      <input type="radio" name="audience" id="audience-2" class="sr-only peer/a2" aria-describedby="audience-panel-2" />
+      <input type="radio" name="audience" id="audience-3" class="sr-only peer/a3" aria-describedby="audience-panel-3" />
 
-    <!--
-      role="radiogroup" 包裹三个 label,向辅助技术表明这是一组互斥选项,
-      而不是三个独立按钮。label 的 for 属性把点击/回车行为原生绑定到
-      对应的 radio,不需要任何 JS 事件监听。
-    -->
-    <div role="radiogroup" aria-label="Choose your audience" class="mb-6 flex flex-wrap gap-2">
-      <label
-        for="audience-1"
-        class="audience-tab-label cursor-pointer rounded-md border px-5 py-2 font-body text-sm
-               peer-focus-visible/a1:outline peer-focus-visible/a1:outline-2 peer-focus-visible/a1:outline-offset-2"
-      >
-        {/* COPY: see website/COPY.md → AudiencePaths → Tab 1 label (e.g. Recruiting agencies) */}
-      </label>
-      <label
-        for="audience-2"
-        class="audience-tab-label cursor-pointer rounded-md border px-5 py-2 font-body text-sm
-               peer-focus-visible/a2:outline peer-focus-visible/a2:outline-2 peer-focus-visible/a2:outline-offset-2"
-      >
-        {/* COPY: see website/COPY.md → AudiencePaths → Tab 2 label (e.g. B2B marketing agencies) */}
-      </label>
-      <label
-        for="audience-3"
-        class="audience-tab-label cursor-pointer rounded-md border px-5 py-2 font-body text-sm
-               peer-focus-visible/a3:outline peer-focus-visible/a3:outline-2 peer-focus-visible/a3:outline-offset-2"
-      >
-        {/* COPY: see website/COPY.md → AudiencePaths → Tab 3 label (e.g. High-ticket coaches) */}
-      </label>
-    </div>
+      <div role="radiogroup" aria-label="Choose your audience" class="mb-8 flex flex-wrap gap-3">
+        <label
+          for="audience-1"
+          class="audience-tab-label cursor-pointer rounded-md border border-graphite/40 px-5 py-2 font-body text-sm text-bone/80 transition-colors hover:border-ember/60 peer-focus-visible/a1:outline peer-focus-visible/a1:outline-2 peer-focus-visible/a1:outline-offset-2"
+        >
+          I run a recruiting agency
+        </label>
+        <label
+          for="audience-2"
+          class="audience-tab-label cursor-pointer rounded-md border border-graphite/40 px-5 py-2 font-body text-sm text-bone/80 transition-colors hover:border-ember/60 peer-focus-visible/a2:outline peer-focus-visible/a2:outline-2 peer-focus-visible/a2:outline-offset-2"
+        >
+          I run a B2B marketing agency
+        </label>
+        <label
+          for="audience-3"
+          class="audience-tab-label cursor-pointer rounded-md border border-graphite/40 px-5 py-2 font-body text-sm text-bone/80 transition-colors hover:border-ember/60 peer-focus-visible/a3:outline peer-focus-visible/a3:outline-2 peer-focus-visible/a3:outline-offset-2"
+        >
+          I coach at a high-ticket price point
+        </label>
+      </div>
 
-    <!--
-      三个面板永远都在 DOM 里(这是硬性要求)。每个面板用
-      role="region" + aria-labelledby 指回自己的 label,保证屏幕阅读器
-      用户能理解"这块内容属于哪个受众"，即使它当前在视觉上被 CSS 收起。
-      未选中的面板通过 audience-panel 类里的 CSS 规则做"视觉隐藏但
-      DOM 保留"(见下方 <style>),不是 hidden 属性、不是 display:none，
-      因为那两种方式会把内容整体移出可访问性树和页内查找范围。
-    -->
-    <div
-      id="audience-panel-1"
-      role="region"
-      aria-labelledby="audience-1"
-      class="audience-panel audience-panel-1 font-body"
-    >
-      {/* COPY: see website/COPY.md → AudiencePaths → Panel 1 body */}
-    </div>
-    <div
-      id="audience-panel-2"
-      role="region"
-      aria-labelledby="audience-2"
-      class="audience-panel audience-panel-2 font-body"
-    >
-      {/* COPY: see website/COPY.md → AudiencePaths → Panel 2 body */}
-    </div>
-    <div
-      id="audience-panel-3"
-      role="region"
-      aria-labelledby="audience-3"
-      class="audience-panel audience-panel-3 font-body"
-    >
-      {/* COPY: see website/COPY.md → AudiencePaths → Panel 3 body */}
+      <!-- ============ Panel 1: Recruiting ============ -->
+      <div id="audience-panel-1" role="region" aria-labelledby="audience-1" class="audience-panel audience-panel-1 font-body">
+        <div class="grid items-start gap-10 md:grid-cols-2">
+          <div>
+            <p class="font-display text-xl leading-snug text-bone md:text-2xl">
+              Your bottleneck isn't finding candidates, it's following up with them fast enough before they go cold.
+            </p>
+            <p class="mt-5 text-sm leading-relaxed text-bone/80">
+              Only about 6% of firms have automated more than 75% of their hiring process, and candidates
+              increasingly experience automated hiring as impersonal.
+            </p>
+            <p class="mt-2 text-xs text-graphite">Source: HeroHunt.ai and Aqore, staffing industry automation research (2026).</p>
+
+            <ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-bone/80">
+              <li>Inbound lead arrives</li>
+              <li>Candidate or client data gets enriched automatically</li>
+              <li>The lead is scored</li>
+              <li>It's routed to a recruiter with full context already attached</li>
+            </ol>
+
+            <p class="mt-6 text-sm leading-relaxed text-bone/85">
+              An automation that speeds up your response time without making candidates feel like they're talking to
+              a bot. WhatsApp-first, because that's where most of your candidate conversations already happen, with a
+              recruiter still in the loop for anything that needs a human read.
+            </p>
+
+            <a href="#proof" class="mt-6 inline-block font-body text-sm text-ember underline-offset-4 hover:underline">
+              See a lead-scoring system like this in the proof section →
+            </a>
+          </div>
+          <Image
+            src={imgRecruiting}
+            alt="A recruiter reviewing candidate profiles on a laptop, with an automated messaging thread visible on a phone beside it."
+            widths={[640, 1024, 1600]}
+            sizes="(min-width: 768px) 50vw, 100vw"
+            class="rounded-lg border border-graphite/25"
+          />
+        </div>
+      </div>
+
+      <!-- ============ Panel 2: B2B marketing ============ -->
+      <div id="audience-panel-2" role="region" aria-labelledby="audience-2" class="audience-panel audience-panel-2 font-body">
+        <div class="grid items-start gap-10 md:grid-cols-2">
+          <div>
+            <p class="font-display text-xl leading-snug text-bone md:text-2xl">
+              Your team knows the market. What's missing is the technical wiring between the tools you already use.
+            </p>
+            <p class="mt-5 text-sm leading-relaxed text-bone/80">
+              Agencies consistently report that the gap isn't strategy, it's having the technical resource to connect
+              signal, scoring, enrichment, personalization, CRM, and sales follow-up into one working chain.
+            </p>
+            <p class="mt-2 text-xs text-graphite">Source: G2 Learn and GrowLeads, B2B marketing automation research (2026).</p>
+
+            <ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-bone/80">
+              <li>Signal comes in</li>
+              <li>Lead gets scored</li>
+              <li>Lead gets enriched</li>
+              <li>Outreach gets personalized</li>
+              <li>Record lands in the CRM and routes to sales follow-up</li>
+            </ol>
+
+            <p class="mt-6 text-sm leading-relaxed text-bone/85">
+              The connective plumbing between what your team already knows about a prospect and what your client's
+              sales team actually sees in their CRM. This can be delivered white-labeled, running behind your own
+              agency's brand, with no mention of who built it.
+            </p>
+
+            <a href="#proof" class="mt-6 inline-block font-body text-sm text-ember underline-offset-4 hover:underline">
+              See the CRM lead-qualification systems in the proof section →
+            </a>
+          </div>
+          <Image
+            src={imgB2B}
+            alt="A marketing team's dashboard showing connected data flowing between separate tools into one pipeline."
+            widths={[640, 1024, 1600]}
+            sizes="(min-width: 768px) 50vw, 100vw"
+            class="rounded-lg border border-graphite/25"
+          />
+        </div>
+      </div>
+
+      <!-- ============ Panel 3: High-ticket coach ============ -->
+      <div id="audience-panel-3" role="region" aria-labelledby="audience-3" class="audience-panel audience-panel-3 font-body">
+        <div class="grid items-start gap-10 md:grid-cols-2">
+          <div>
+            <p class="font-display text-xl leading-snug text-bone md:text-2xl">
+              Your funnel isn't the problem. What's eating your week is everything that happens between sessions.
+            </p>
+            <p class="mt-5 text-sm leading-relaxed text-bone/80">
+              Coaching businesses with roughly 100 to 500 clients lose an estimated 23 hours a week to admin work,
+              and 70 to 85% of that admin is automatable.
+            </p>
+            <p class="mt-2 text-xs text-graphite">Source: Simply.Coach and FitBudd, coaching business automation research (2026).</p>
+
+            <ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-bone/80">
+              <li>Client action or milestone triggers a check</li>
+              <li>System checks in or follows up automatically</li>
+              <li>Session notes or progress get logged</li>
+              <li>Report or reminder goes out</li>
+            </ol>
+
+            <p class="mt-6 text-sm leading-relaxed text-bone/85">
+              n8n as the glue between your course platform and your CRM, filling the gap that neither one covers on
+              its own. WhatsApp-first, because that's where your clients already expect to hear from you.
+            </p>
+
+            <a href="#proof" class="mt-6 inline-block font-body text-sm text-ember underline-offset-4 hover:underline">
+              See a working admin-automation system in the proof section →
+            </a>
+          </div>
+          <Image
+            src={imgCoach}
+            alt="A coach checking a phone with a WhatsApp conversation open, a client session calendar visible in the background."
+            widths={[640, 1024, 1600]}
+            sizes="(min-width: 768px) 50vw, 100vw"
+            class="rounded-lg border border-graphite/25"
+          />
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  /*
-    纯 CSS 的选中态切换逻辑。用兄弟选择器(~)把"radio 是否 :checked"
-    映射到对应面板的显示状态,完全不依赖 JS。
-
-    三个面板共享同一个 grid 区域(叠放),用 grid-area 把它们堆在一起、
-    再用 visibility + opacity 控制哪个可见,这样面板之间的切换不会导致
-    布局高度跳动(相比 display:none 切换,grid 叠放能让容器高度取三者
-    中最大的那个,不会随选中项变化而抖动)。
-
-    visibility:hidden 而不是 display:none:
-    - visibility:hidden 的元素依然占据 layout(这里配合 grid-area 叠放
-      刚好抵消掉,不会产生额外空白),但仍能被 CSS transition 处理透明度；
-    - display:none 会立即让内容从可访问性树消失、且无法做淡入淡出。
-    这里选 visibility 是为了给下面 GSAP 的"锦上添花"淡入淡出留出空间：
-    GSAP 只需要在 :checked 变化时把 opacity 从 0 补间到 1,不需要（也不
-    允许）自己决定 visibility/display，那始终是 CSS 的职责。
-  */
+  /* 纯 CSS 选中态切换(照抄参考实现):三面板共享同一 grid 区域叠放,
+     visibility+opacity 控制可见性,容器高度取三者最大,切换不抖动。
+     visibility:hidden 而不是 display:none:内容不离开可访问性树,
+     Ctrl+F 页内查找也能找到未选中面板里的文字。 */
   .audience-tabs {
     display: grid;
   }
@@ -168,7 +180,6 @@
     transition: opacity 200ms ease-out;
   }
 
-  /* 默认选中第一项时,面板 1 可见。 */
   #audience-1:checked ~ .audience-panel-1,
   #audience-2:checked ~ .audience-panel-2,
   #audience-3:checked ~ .audience-panel-3 {
@@ -176,37 +187,30 @@
     visibility: visible;
   }
 
-  /* 选项卡的选中态视觉样式:用 accent-color token 而不是硬编码色值，
-     具体颜色由 tailwind.config.mjs 里的品牌 token 决定，这里只写
-     结构性的选中/未选中状态区分逻辑。 */
   #audience-1:checked ~ div .audience-tab-label[for='audience-1'],
   #audience-2:checked ~ div .audience-tab-label[for='audience-2'],
   #audience-3:checked ~ div .audience-tab-label[for='audience-3'] {
     font-weight: 600;
+    border-color: theme('colors.ember');
+    color: theme('colors.bone');
   }
 </style>
 
 <script>
   /**
-   * GSAP 交叉淡入淡出增强层。这段脚本完全是可选的装饰:
-   * - 它监听三个 radio 的 change 事件，在切换时用 gsap.fromTo 给"新出现
-   *   的面板"补一个更平滑的淡入(比纯 CSS transition 更好控制缓动曲线)。
-   * - 它绝不修改 visibility/display，那始终由上面的 CSS :checked 规则
-   *   决定。GSAP 只动 opacity 这一个属性，且只在 CSS 已经判定"这个面板
-   *   应该可见"之后才会生效,换句话说，就算这段 <script> 完全没有
-   *   执行（网络被拦截、CSP 阻止内联脚本等），纯 CSS 状态机本身依然
-   *   完整可用，用户依然能点选项卡看到对应内容，只是没有淡入动画。
+   * GSAP 交叉淡入淡出增强层(可选装饰):只动 opacity,绝不碰
+   * visibility/display——那是上面 CSS :checked 规则的职责。这段脚本完全不
+   * 执行时,纯 CSS 状态机依然完整可用。
    */
   (async () => {
     if (typeof window === 'undefined') return;
-
     const container = document.querySelector('[data-audience-tabs]');
     if (!container) return;
 
     const { gsap } = await import('gsap');
 
-    const radios = container.querySelectorAll<HTMLInputElement>('input[name="audience"]');
-    const panelMap: Record<string, HTMLElement | null> = {
+    const radios = container.querySelectorAll('input[name="audience"]');
+    const panelMap = {
       'audience-1': container.querySelector('#audience-panel-1'),
       'audience-2': container.querySelector('#audience-panel-2'),
       'audience-3': container.querySelector('#audience-panel-3'),
@@ -214,12 +218,9 @@
 
     radios.forEach((radio) => {
       radio.addEventListener('change', () => {
-        if (!radio.checked) return;
+        if (!(radio instanceof HTMLInputElement) || !radio.checked) return;
         const panel = panelMap[radio.id];
         if (!panel) return;
-        // fromTo 而不是 to:显式声明起点，避免依赖 CSS 当前的 opacity
-        // 计算值（CSS transition 和 GSAP tween 同时抢同一个属性时，
-        // 明确起点能减少两者打架产生的闪烁）。
         gsap.fromTo(panel, { opacity: 0.4 }, { opacity: 1, duration: 0.25, ease: 'power1.out' });
       });
     });

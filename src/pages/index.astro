@@ -1,30 +1,39 @@
 ---
-// Phase 0 placeholder — replaced by the real one-page build in Phase 2.
-// No marketing copy here by design: the live copy lands only after the
-// Phase 2 copy audit gate (Business/website/COPY.md).
-const brand = {
-  bg: '#0B0D10',
-  text: '#F4EFE6',
-  accent: '#E8873B',
-  muted: '#8A9099',
-};
+/**
+ * index.astro — 整页组装(顺序锁死,BRIEF §5):
+ * hero film → positioning statement → three audience paths → proof layer → CTA form → footer
+ */
+import Base from '../layouts/Base.astro';
+import HeroScrollFilm from '../components/HeroScrollFilm.astro';
+import PositioningStatement from '../components/PositioningStatement.astro';
+import AudiencePaths from '../components/AudiencePaths.astro';
+import ProofLayer from '../components/ProofLayer.astro';
+import ContactForm from '../components/ContactForm.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Jerviston Co.</title>
-    <meta name="robots" content="noindex" />
-  </head>
-  <body
-    style={`margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:${brand.bg};color:${brand.text};font-family:system-ui,sans-serif;`}
-  >
-    <main style="text-align:center;">
-      <p style={`color:${brand.accent};letter-spacing:0.2em;font-size:0.8rem;margin:0 0 0.5rem;`}>
-        JERVISTON CO.
-      </p>
-      <p style={`color:${brand.muted};font-size:0.9rem;margin:0;`}>jerviston.com</p>
-    </main>
-  </body>
-</html>
+<Base>
+  <HeroScrollFilm
+    desktopFramesBase="/frames/desktop"
+    mobileFramesBase="/frames/mobile"
+    desktopFrameCount={110}
+    mobileFrameCount={70}
+    posterSrc="/frames/desktop/frame-0000.webp"
+  />
+
+  <noscript>
+    <p class="border-b border-graphite/25 px-6 py-3 text-center font-body text-sm text-bone/80 md:px-16">
+      This site uses scripts to run its interactive demo and hero animation. You can still read everything and reach
+      me through the contact form below, which works without JavaScript.
+    </p>
+  </noscript>
+
+  <main id="main">
+    <PositioningStatement />
+    <AudiencePaths />
+    <ProofLayer />
+    <ContactForm />
+  </main>
+
+  <SiteFooter />
+</Base>

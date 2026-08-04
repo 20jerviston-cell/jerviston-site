@@ -7,5 +7,7 @@ import tailwind from '@astrojs/tailwind';
 export default defineConfig({
   site: 'https://jerviston.com',
   output: 'static',
-  integrations: [tailwind()],
+  // Base styles come from src/styles/global.css (imported in Base.astro);
+  // disable the integration's own injection to avoid double preflight.
+  integrations: [tailwind({ applyBaseStyles: false })],
 });

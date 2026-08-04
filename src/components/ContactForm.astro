@@ -1,0 +1,280 @@
+---
+/**
+ * ContactForm.astro — 逐字 COPY.md §5 CTA and form。
+ *
+ * 结构:
+ * - 原生 <form method="POST" action="/api/contact">:无 JS 也能提交(表单编码,
+ *   Pages Function 303 跳回 #contact-submitted / #contact-error 锚点,CSS
+ *   :target 展示文案)——COPY.md noscript 承诺的兑现路径。
+ * - JS fetch 增强:JSON POST,就地展示成功/失败,不跳转。
+ * - 蜜罐:隐藏 input name="website"(机器人爱填;contact.ts 判非空即拒)。
+ * - 隐藏 input loadedAt(页面加载时间戳)与 audienceContext(受众 tab 状态),
+ *   均由下方脚本写入;无 JS 时缺失,服务端显式放行。
+ *
+ * 诚实闸门(2026-08-05,n8n 线冻结期间):
+ * DEMO_PIPELINE_LIVE = false 时:
+ * - 不展示 "This form runs through the same kind of lead-capture system…" 这句
+ *   (管线还没接,说了就是假话);
+ * - 成功文案用删节版(去掉 "ran through a real automation" 从句,其余逐字)。
+ * Phase 4 完成(真实提交产生绿色 n8n execution + 断 URL 验证 KV 兜底)后,
+ * 把它改成 true,两句 COPY 原文自动上线。
+ */
+
+const DEMO_PIPELINE_LIVE = false;
+
+const SUCCESS_MESSAGE = DEMO_PIPELINE_LIVE
+  ? 'Your submission just ran through a real automation and landed in my queue. I read every one of these myself.'
+  : 'Your submission landed in my queue. I read every one of these myself.';
+---
+
+<section id="contact" class="border-t border-graphite/25 px-6 py-20 md:px-16" aria-labelledby="contact-h2">
+  <div class="mx-auto max-w-2xl">
+    <h2 id="contact-h2" class="font-display text-3xl md:text-5xl">Tell me what's actually breaking</h2>
+    <p class="mt-6 font-body text-base leading-relaxed text-bone/85">
+      If you've had an automation die on you before, quietly stop working and nobody noticed until it mattered,
+      that's exactly the problem this business exists to fix. Tell me what's happening in your business right now,
+      and I'll tell you honestly whether n8n and a maintenance retainer is the right answer or not.
+    </p>
+
+    {
+      DEMO_PIPELINE_LIVE && (
+        <p class="mt-4 font-body text-xs leading-relaxed text-graphite">
+          This form runs through the same kind of lead-capture system shown as Workflow 09 above: your submission
+          gets logged and routed the moment you hit send, not manually checked later.
+        </p>
+      )
+    }
+
+    <!-- 成功 / 失败锚点块(无 JS 时由 :target CSS 展示;JS 路径由脚本切换) -->
+    <div
+      id="contact-submitted"
+      role="status"
+      class="mt-8 rounded-md border border-verify/40 bg-verify/10 px-5 py-4 font-body text-sm text-verify"
+    >
+      {SUCCESS_MESSAGE}
+    </div>
+    <div
+      id="contact-error"
+      role="alert"
+      class="mt-8 rounded-md border border-ember/50 bg-ember/10 px-5 py-4 font-body text-sm text-bone"
+    >
+      That didn't go through. Please try again, or use the email below.
+    </div>
+
+    <form
+      id="contact-form"
+      method="POST"
+      action="/api/contact"
+      class="mt-8 space-y-5"
+      novalidate={false}
+      data-contact-form
+    >
+      <!-- 蜜罐:对真人完全不可见,不进 tab 序 -->
+      <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+        <label for="cf-website">Website</label>
+        <input type="text" id="cf-website" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <input type="hidden" name="loadedAt" value="" data-loaded-at />
+      <input type="hidden" name="audienceContext" value="" data-audience-context />
+
+      <div>
+        <label for="cf-name" class="mb-1.5 block font-body text-sm text-bone/90">Name</label>
+        <input
+          type="text"
+          id="cf-name"
+          name="name"
+          required
+          placeholder="Your name"
+          autocomplete="name"
+          class="w-full rounded-md border border-graphite/40 bg-ink px-4 py-2.5 font-body text-sm text-bone placeholder:text-graphite/60 focus:border-ember focus:outline-none"
+        />
+        <p class="mt-1 hidden font-body text-xs text-ember" data-error-for="cf-name">Please enter your name.</p>
+      </div>
+
+      <div>
+        <label for="cf-email" class="mb-1.5 block font-body text-sm text-bone/90">Work email</label>
+        <input
+          type="email"
+          id="cf-email"
+          name="email"
+          required
+          placeholder="you@company.com"
+          autocomplete="email"
+          class="w-full rounded-md border border-graphite/40 bg-ink px-4 py-2.5 font-body text-sm text-bone placeholder:text-graphite/60 focus:border-ember focus:outline-none"
+        />
+        <p class="mt-1 hidden font-body text-xs text-ember" data-error-for="cf-email">Please enter your email.</p>
+        <p class="mt-1 hidden font-body text-xs text-ember" data-error-for="cf-email-invalid">
+          That doesn't look like a valid email address.
+        </p>
+      </div>
+
+      <div>
+        <label for="cf-company" class="mb-1.5 block font-body text-sm text-bone/90">Company</label>
+        <input
+          type="text"
+          id="cf-company"
+          name="company"
+          required
+          placeholder="Your company name"
+          autocomplete="organization"
+          class="w-full rounded-md border border-graphite/40 bg-ink px-4 py-2.5 font-body text-sm text-bone placeholder:text-graphite/60 focus:border-ember focus:outline-none"
+        />
+        <p class="mt-1 hidden font-body text-xs text-ember" data-error-for="cf-company">
+          Please enter your company name.
+        </p>
+      </div>
+
+      <div>
+        <label for="cf-role" class="mb-1.5 block font-body text-sm text-bone/90">I am a…</label>
+        <select
+          id="cf-role"
+          name="role"
+          required
+          class="w-full rounded-md border border-graphite/40 bg-ink px-4 py-2.5 font-body text-sm text-bone focus:border-ember focus:outline-none"
+        >
+          <option value="" disabled selected>Select one</option>
+          <option value="Recruiting agency">Recruiting agency</option>
+          <option value="B2B marketing agency">B2B marketing agency</option>
+          <option value="High-ticket coach">High-ticket coach</option>
+          <option value="Other">Other</option>
+        </select>
+        <p class="mt-1 hidden font-body text-xs text-ember" data-error-for="cf-role">
+          Please select the option that best describes you.
+        </p>
+      </div>
+
+      <div>
+        <label for="cf-message" class="mb-1.5 block font-body text-sm text-bone/90">
+          What's breaking, or what are you trying to fix?
+        </label>
+        <textarea
+          id="cf-message"
+          name="message"
+          required
+          rows="5"
+          placeholder="Tell me what's happening, e.g. what you've tried, what's not working, what a fix would need to handle."
+          class="w-full rounded-md border border-graphite/40 bg-ink px-4 py-2.5 font-body text-sm text-bone placeholder:text-graphite/60 focus:border-ember focus:outline-none"
+        ></textarea>
+        <p class="mt-1 hidden font-body text-xs text-ember" data-error-for="cf-message">
+          Please tell me a bit about what you're trying to fix.
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        class="rounded-md bg-ember px-8 py-3 font-body text-sm font-semibold text-ink transition-colors hover:bg-ember/90"
+      >
+        Send it
+      </button>
+    </form>
+
+    <p class="mt-8 font-body text-sm text-graphite">
+      Prefer not to use a form? Email me directly at
+      <a href="mailto:jervistonco@jerviston.com" class="text-bone underline-offset-4 hover:underline">
+        jervistonco@jerviston.com
+      </a>.
+    </p>
+  </div>
+</section>
+
+<script>
+  /**
+   * 表单增强层(可选装饰,不参与可见性):
+   * 1. 写入 loadedAt / audienceContext 隐藏字段;
+   * 2. fetch JSON 提交,就地展示成功/失败 + COPY.md 的逐字段校验文案;
+   * 3. 脚本完全不跑时,原生表单照常可用(整页跳转 + 锚点)。
+   */
+  (() => {
+    const form = document.querySelector('[data-contact-form]');
+    if (!(form instanceof HTMLFormElement)) return;
+
+    // loadedAt:页面加载完成时刻(服务端用于"提交太快=机器人"校验)
+    const loadedAtInput = form.querySelector('[data-loaded-at]');
+    if (loadedAtInput instanceof HTMLInputElement) {
+      loadedAtInput.value = String(Date.now());
+    }
+
+    // audienceContext:访客当前选中的受众 tab(BRIEF §7 的预选隐藏字段)
+    const contextInput = form.querySelector('[data-audience-context]');
+    const readAudience = () => {
+      const checked = document.querySelector('input[name="audience"]:checked');
+      if (!checked || !contextInput || !(contextInput instanceof HTMLInputElement)) return;
+      const map = { 'audience-1': 'recruiting', 'audience-2': 'b2b', 'audience-3': 'coach' };
+      contextInput.value = map[checked.id] ?? '';
+    };
+    readAudience();
+    document.querySelectorAll('input[name="audience"]').forEach((r) => r.addEventListener('change', readAudience));
+
+    // 逐字段校验文案(COPY.md 原文),仅 JS 路径使用
+    const showFieldError = (key) => {
+      const el = form.querySelector(`[data-error-for="${key}"]`);
+      if (el) el.classList.remove('hidden');
+    };
+    const clearFieldErrors = () => {
+      form.querySelectorAll('[data-error-for]').forEach((el) => el.classList.add('hidden'));
+    };
+
+    const emailValid = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFieldErrors();
+
+      const data = new FormData(form);
+      const name = String(data.get('name') ?? '').trim();
+      const email = String(data.get('email') ?? '').trim();
+      const company = String(data.get('company') ?? '').trim();
+      const role = String(data.get('role') ?? '').trim();
+      const message = String(data.get('message') ?? '').trim();
+
+      let invalid = false;
+      if (!name) { showFieldError('cf-name'); invalid = true; }
+      if (!email) { showFieldError('cf-email'); invalid = true; }
+      else if (!emailValid(email)) { showFieldError('cf-email-invalid'); invalid = true; }
+      if (!company) { showFieldError('cf-company'); invalid = true; }
+      if (!role) { showFieldError('cf-role'); invalid = true; }
+      if (!message) { showFieldError('cf-message'); invalid = true; }
+      if (invalid) return;
+
+      const payload = {
+        name,
+        email,
+        company,
+        role,
+        message,
+        website: String(data.get('website') ?? ''),
+        loadedAt: Number(data.get('loadedAt') ?? 0) || undefined,
+        audienceContext: String(data.get('audienceContext') ?? '') || undefined,
+      };
+
+      const submittedBlock = document.getElementById('contact-submitted');
+      const errorBlock = document.getElementById('contact-error');
+      if (submittedBlock) submittedBlock.style.display = 'none';
+      if (errorBlock) errorBlock.style.display = 'none';
+
+      try {
+        const response = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (response.ok) {
+          form.reset();
+          if (submittedBlock) {
+            submittedBlock.style.display = 'block';
+            submittedBlock.scrollIntoView({ block: 'nearest' });
+          }
+        } else if (errorBlock) {
+          errorBlock.style.display = 'block';
+          errorBlock.scrollIntoView({ block: 'nearest' });
+        }
+      } catch {
+        if (errorBlock) {
+          errorBlock.style.display = 'block';
+          errorBlock.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    });
+  })();
+</script>

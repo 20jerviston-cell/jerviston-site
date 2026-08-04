@@ -1,0 +1,36 @@
+/* global.css — Tailwind 指令 + 少量全局基线样式。
+   品牌 token 全部走 tailwind.config.mjs(ink/ember/bone/graphite/verify),
+   这里不写任何硬编码色值。 */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 文本选中色:ember 信号色,只在小面积出现 */
+::selection {
+  background: theme('colors.ember');
+  color: theme('colors.ink');
+}
+
+/* 键盘焦点的统一外框(鼠标点击不出现) */
+:focus-visible {
+  outline: 2px solid theme('colors.ember');
+  outline-offset: 2px;
+}
+
+/* 平滑滚动只给不晕动的用户;reduced-motion 全站禁用 */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* 表单成功/失败锚点的纯 CSS :target 展示(无 JS 原生表单 303 跳回时生效) */
+#contact-submitted,
+#contact-error {
+  display: none;
+}
+#contact-submitted:target,
+#contact-error:target {
+  display: block;
+}

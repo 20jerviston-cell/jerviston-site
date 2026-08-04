@@ -28,21 +28,23 @@
  *   # 或者在 Cloudflare Dashboard -> Pages 项目 -> Settings -> Environment
  *   # variables 里以 "Encrypted" 类型添加，Production 和 Preview 分别设置。
  *
- * 部署后测试用的 curl（把 <your-domain> 换成实际域名，字段名需和下面的
- * ContactPayload 保持一致）：
+ * 部署后测试用的 curl（把 <your-domain> 换成实际域名，字段名需和上面的
+ * ContactPayload 保持一致；company 是真实必填字段，website 是蜜罐必须留空）：
  *
  *   curl -i -X POST https://<your-domain>/api/contact \
  *     -H "Content-Type: application/json" \
  *     -d '{
  *           "name": "Test User",
  *           "email": "test@example.com",
+ *           "company": "Example Sdn Bhd",
+ *           "role": "Other",
  *           "message": "This is a QA test submission.",
- *           "company": "",
+ *           "website": "",
  *           "loadedAt": '"$(( $(date +%s%N) / 1000000 - 5000 ))"'
  *         }'
  *
  *   # loadedAt 故意减了 5000ms（5 秒前），让请求通过"提交太快=机器人"的时间戳
- *   # 校验；honeypot 字段 company 必须留空字符串才能通过校验。
+ *   # 校验；蜜罐字段 website 必须留空字符串才能通过校验。
  * ============================================================================
  */
 
@@ -72,10 +74,19 @@ interface Env {
 interface ContactPayload {
   name?: unknown;
   email?: unknown;
-  message?: unknown;
-  /** 蜜罐字段：真实用户看不到这个输入框（CSS 隐藏），机器人脚本经常无差别
-   *  填充所有 input，所以只要这个字段非空就判定为机器人提交。 */
+  /** 真实字段：访客的公司名（COPY.md 表单字段之一，必填）。 */
   company?: unknown;
+  /** 真实字段：访客身份，必须是 ROLE_OPTIONS 之一。 */
+  role?: unknown;
+  message?: unknown;
+  /** 蜜罐字段：真实用户看不到这个输入框（CSS 隐藏 + tabindex=-1），机器人脚本
+   *  经常无差别填充所有 input，所以只要这个字段非空就判定为机器人提交。
+   *  注意：蜜罐曾经叫 company，但 COPY.md 把 Company 定义为真实必填字段，
+   *  两者冲突，故蜜罐改名为 website（机器人爱填、人类不可见的经典名字）。 */
+  website?: unknown;
+  /** 访客进入时所在的受众 tab（recruiting / b2b / coach），由前端 JS 从
+   *  AudiencePaths 的 radio 状态读出并写入隐藏 input；无 JS 时缺失，允许。 */
+  audienceContext?: unknown;
   /** 表单渲染完成时刻的时间戳（毫秒），由前端 JS 在页面加载时写入一个隐藏
    *  input。用来做"提交速度快到不可能是人"的行为校验。 */
   loadedAt?: unknown;
@@ -85,10 +96,21 @@ interface ContactPayload {
 interface ValidatedLead {
   name: string;
   email: string;
+  company: string;
+  role: string;
   message: string;
+  audienceContext: string | null;
   submittedAt: string;
   clientIp: string;
 }
+
+/** "I am a…" 下拉框的合法选项，与 COPY.md §5 Role select options 逐字一致。 */
+const ROLE_OPTIONS = [
+  'Recruiting agency',
+  'B2B marketing agency',
+  'High-ticket coach',
+  'Other',
+] as const;
 
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8' } as const;
 
@@ -117,23 +139,41 @@ function validatePayload(raw: unknown, clientIp: string): ValidatedLead | null {
 
   if (typeof payload.name !== 'string' || payload.name.trim().length === 0) return null;
   if (typeof payload.email !== 'string' || !isValidEmail(payload.email.trim())) return null;
+  if (typeof payload.company !== 'string' || payload.company.trim().length === 0) return null;
+  if (typeof payload.role !== 'string' || !(ROLE_OPTIONS as readonly string[]).includes(payload.role)) return null;
   if (typeof payload.message !== 'string' || payload.message.trim().length === 0) return null;
 
-  // 蜜罐字段：必须存在且为空字符串。人类用户永远不会填它（CSS 让它在真实
-  // 表单里不可见），机器人脚本通常会无差别填充表单里所有 input。
-  if (typeof payload.company !== 'string' || payload.company.length > 0) return null;
+  // 蜜罐字段 website：存在时必须是空字符串。人类用户永远不会填它（CSS 让它在
+  // 真实表单里不可见），机器人脚本通常会无差别填充表单里所有 input。
+  if (payload.website !== undefined && typeof payload.website === 'string' && payload.website.length > 0) {
+    return null;
+  }
 
-  // 时间戳校验：loadedAt 必须是数字，且当前时间距页面加载时间至少 2 秒。
-  // 真人从页面出现到填完表单点提交，几乎不可能少于 2 秒；提交脚本通常是
-  // "打开页面立刻 POST"，这个差值能拦掉相当一部分低成本机器人。
-  if (typeof payload.loadedAt !== 'number' || !Number.isFinite(payload.loadedAt)) return null;
-  const elapsed = Date.now() - payload.loadedAt;
-  if (elapsed < MIN_SUBMIT_DELAY_MS) return null;
+  // 时间戳校验：loadedAt 是"页面加载完成时刻"的毫秒时间戳，由前端 JS 写入
+  // 隐藏 input。真人从页面出现到填完表单点提交，几乎不可能少于 2 秒。
+  // - 存在：强制校验（JSON 为数字，表单编码为数字字符串，两者都接受）。
+  // - 缺失：只可能来自无 JS 的原生表单提交（JS 路径的隐藏 input 一定存在）。
+  //   原生提交是整页跳转，不可能被脚本低成本复用为"打开页面立刻 POST"，
+  //   显式跳过这项校验，同时蜜罐和限流仍然生效。
+  if (payload.loadedAt !== undefined && payload.loadedAt !== null && payload.loadedAt !== '') {
+    const loadedAt = typeof payload.loadedAt === 'string'
+      ? Number(payload.loadedAt)
+      : payload.loadedAt;
+    if (typeof loadedAt !== 'number' || !Number.isFinite(loadedAt)) return null;
+    const elapsed = Date.now() - loadedAt;
+    if (elapsed < MIN_SUBMIT_DELAY_MS) return null;
+  }
 
   return {
     name: payload.name.trim().slice(0, 200),
     email: payload.email.trim().slice(0, 200),
+    company: payload.company.trim().slice(0, 200),
+    role: payload.role.slice(0, 50),
     message: payload.message.trim().slice(0, 5000),
+    audienceContext:
+      typeof payload.audienceContext === 'string' && payload.audienceContext.length > 0
+        ? payload.audienceContext.slice(0, 30)
+        : null,
     submittedAt: new Date().toISOString(),
     clientIp,
   };
@@ -202,10 +242,10 @@ async function forwardToN8n(env: Env, lead: ValidatedLead): Promise<boolean> {
 /**
  * 落盘到 KV 的持久化兜底。
  *
- * 为什么这个 fallback 是强制的、不是"最好有"：n8n 实例跑在免费试用档位上，
- * 空闲一段时间会休眠（第一次请求要等它冷启动，期间很容易超时），而且这个
- * 试用实例过去已经被清空过一次（业务侧记录见
- * proposals/n8n-workflow-proposal/README.md 第 199 行）。如果联系表单唯一
+ * 为什么这个 fallback 是强制的、不是"最好有"：n8n 实例过去是免费试用档位，
+ * 空闲会休眠（第一次请求要等冷启动，期间容易超时），而且实例过去已经被
+ * 清空过一次；2026-08-05 业主确认已升级付费档（见 STATE.md），休眠/到期
+ * 风险降低，但"被清空"是行为风险、与套餐无关。如果联系表单唯一
  * 的落地路径是"POST 到一个可能在睡觉、可能被清空的服务"，任何一次 n8n
  * 故障都会让潜在客户的线索直接消失且没人知道。KV 兜底保证：不管 n8n 那边
  * 发生什么，提交的数据本身永远先被 Cloudflare 自己持久化一份。
@@ -231,13 +271,28 @@ async function saveToKvFallback(kv: KVNamespace, lead: ValidatedLead): Promise<b
 async function handlePost(context: { request: Request; env: Env }): Promise<Response> {
   const { request, env } = context;
 
-  // Content-Type 校验：同源 JSON POST 应该带 application/json。拒绝其他
-  // 类型能过滤掉一些不按预期格式发请求的自动化脚本，同时避免把请求体
-  // 当成表单编码去误解析。
+  // Content-Type 校验：接受两种来源——
+  // 1. 前端 JS fetch 发来的 application/json（增强路径）；
+  // 2. 无 JS 时浏览器原生 <form method="POST"> 发来的表单编码（兜底路径，
+  //    COPY.md 的 noscript 文案承诺"表单在无 JS 时也能用"，这条路径就是那个
+  //    承诺成立的前提）。两类请求共用同一套校验/转发/兜底逻辑，只是解析方式
+  //    和响应形式不同（表单编码成功/失败后 303 跳回页面锚点，JSON 返回 JSON）。
   const contentType = request.headers.get('Content-Type') || '';
-  if (!contentType.includes('application/json')) {
+  const isJson = contentType.includes('application/json');
+  const isFormEncoded =
+    contentType.includes('application/x-www-form-urlencoded') ||
+    contentType.includes('multipart/form-data');
+  if (!isJson && !isFormEncoded) {
     return jsonResponse({ error: 'Unsupported content type' }, 415);
   }
+
+  // 表单编码(无 JS 原生提交)的响应形式:303 跳回页面锚点,由静态页面的
+  // :target CSS 规则展示成功/失败文案;JSON(fetch 增强)路径维持 JSON 响应。
+  const formRedirect = (anchor: string) =>
+    new Response(null, {
+      status: 303,
+      headers: { Location: `${new URL(request.url).origin}/${anchor}` },
+    });
 
   // CF-Connecting-IP 是 Cloudflare 边缘注入的、不可被客户端伪造的真实来源
   // IP header，比信任客户端可控的 X-Forwarded-For 更可靠。本地用 wrangler
@@ -247,14 +302,26 @@ async function handlePost(context: { request: Request; env: Env }): Promise<Resp
 
   const withinLimit = await checkRateLimit(env.LEADS_KV, clientIp);
   if (!withinLimit) {
+    if (!isJson) return formRedirect('#contact-error');
     return jsonResponse({ error: 'Too many requests, please try again later.' }, 429);
   }
 
   let rawBody: unknown;
   try {
-    rawBody = await request.json();
+    if (isJson) {
+      rawBody = await request.json();
+    } else {
+      // 表单编码：request.formData() 同时覆盖 urlencoded 和 multipart。
+      // 转成普通对象，字段名与 JSON 路径一致（name/email/message/company）。
+      // loadedAt 时间戳由前端 JS 在页面加载时写入隐藏 input；无 JS 的原生
+      // 提交里这个字段不存在，validatePayload 对"缺失"做显式跳过（原生
+      // 提交本身是整页跳转，成本和频率天然低于脚本直 POST，最快提交校验
+      // 在 JS 路径上保留即可）。
+      const formData = await request.formData();
+      rawBody = Object.fromEntries(formData.entries());
+    }
   } catch {
-    return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    return jsonResponse({ error: 'Invalid request body' }, 400);
   }
 
   const lead = validatePayload(rawBody, clientIp);
@@ -262,13 +329,14 @@ async function handlePost(context: { request: Request; env: Env }): Promise<Resp
     // 统一的、不透露具体校验细节的错误信息：不区分"邮箱格式错"还是
     // "蜜罐字段非空"还是"提交太快"，这些细节只在服务端日志里区分，
     // 不喂给可能在探测这个端点的脚本。
+    if (!isJson) return formRedirect('#contact-error');
     return jsonResponse({ error: 'Submission could not be validated.' }, 400);
   }
 
   const n8nSucceeded = await forwardToN8n(env, lead);
 
   if (n8nSucceeded) {
-    return jsonResponse({ ok: true }, 200);
+    return isJson ? jsonResponse({ ok: true }, 200) : formRedirect('#contact-submitted');
   }
 
   // n8n 失败，尝试 KV 兜底。
@@ -278,11 +346,12 @@ async function handlePost(context: { request: Request; env: Env }): Promise<Resp
     // 访客侧看到的是和 n8n 成功时完全一样的成功响应：只要线索被两条路径
     // 中的任意一条真正捕获，用户体验上就不应该暴露"后端出了点问题"，
     // 这属于内部可靠性问题，不应该变成用户的困惑或重复提交。
-    return jsonResponse({ ok: true }, 200);
+    return isJson ? jsonResponse({ ok: true }, 200) : formRedirect('#contact-submitted');
   }
 
   // 两条路径都失败，才是真正需要告知访客"这次没成功"的情况。
   console.error('[contact] both n8n forward and KV fallback failed for a submission.');
+  if (!isJson) return formRedirect('#contact-error');
   return jsonResponse({ error: 'Unable to process submission right now. Please try again shortly.' }, 502);
 }
 

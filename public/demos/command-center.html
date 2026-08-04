@@ -1,0 +1,556 @@
+<style>
+  :root {
+    /* cool graphite neutrals with a blueprint-blue bias */
+    --ground: #E9ECF1;
+    --surface: #FFFFFF;
+    --surface-2: #F4F7FA;
+    --ink: #151B24;
+    --ink-2: #48546A;
+    --ink-3: #8792A6;
+    --line: #D8DEE8;
+    --line-strong: #C3CBD8;
+    --accent: #1B5E8C;
+    --accent-ink: #0F3D5C;
+    --accent-soft: #E2EDF5;
+    /* semantic urgency — independent of the accent */
+    --hi: #C13B37; --hi-soft: #F8E5E4; --hi-ink: #8E2723;
+    --med: #B5771A; --med-soft: #F7EBD5; --med-ink: #7C4F0E;
+    --lo: #3B7E5E; --lo-soft: #E1EEE8; --lo-ink: #245240;
+    --shadow: 0 1px 2px rgba(21,27,36,.06), 0 8px 24px rgba(21,27,36,.06);
+    --grid: rgba(27,94,140,.10);
+
+    --f-sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    --f-mono: ui-monospace, "Cascadia Mono", "SF Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+    --r: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0D121A;
+      --surface: #141B26;
+      --surface-2: #1A2330;
+      --ink: #E7ECF4;
+      --ink-2: #A6B2C4;
+      --ink-3: #67728A;
+      --line: #263140;
+      --line-strong: #33415466;
+      --accent: #5AA6DD;
+      --accent-ink: #A9D2EF;
+      --accent-soft: #15293A;
+      --hi: #E67D77; --hi-soft: #37201F; --hi-ink: #F0A9A5;
+      --med: #D8A64C; --med-soft: #33280F; --med-ink: #EAC486;
+      --lo: #5FB185; --lo-soft: #16281F; --lo-ink: #97D4B4;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+      --grid: rgba(90,166,221,.10);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #E9ECF1; --surface: #FFFFFF; --surface-2: #F4F7FA;
+    --ink: #151B24; --ink-2: #48546A; --ink-3: #8792A6;
+    --line: #D8DEE8; --line-strong: #C3CBD8;
+    --accent: #1B5E8C; --accent-ink: #0F3D5C; --accent-soft: #E2EDF5;
+    --hi: #C13B37; --hi-soft: #F8E5E4; --hi-ink: #8E2723;
+    --med: #B5771A; --med-soft: #F7EBD5; --med-ink: #7C4F0E;
+    --lo: #3B7E5E; --lo-soft: #E1EEE8; --lo-ink: #245240;
+    --shadow: 0 1px 2px rgba(21,27,36,.06), 0 8px 24px rgba(21,27,36,.06);
+    --grid: rgba(27,94,140,.10);
+  }
+  :root[data-theme="dark"] {
+    --ground: #0D121A; --surface: #141B26; --surface-2: #1A2330;
+    --ink: #E7ECF4; --ink-2: #A6B2C4; --ink-3: #67728A;
+    --line: #263140; --line-strong: #334154;
+    --accent: #5AA6DD; --accent-ink: #A9D2EF; --accent-soft: #15293A;
+    --hi: #E67D77; --hi-soft: #37201F; --hi-ink: #F0A9A5;
+    --med: #D8A64C; --med-soft: #33280F; --med-ink: #EAC486;
+    --lo: #5FB185; --lo-soft: #16281F; --lo-ink: #97D4B4;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    --grid: rgba(90,166,221,.10);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; }
+
+  /* ---- top bar ---- */
+  .topbar {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .topbar::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.9), transparent 92%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.9), transparent 92%);
+    pointer-events: none;
+  }
+  .topbar-inner {
+    position: relative;
+    max-width: 1180px; margin: 0 auto; padding: 18px 20px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .mark {
+    width: 40px; height: 40px; border-radius: 9px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; flex: none;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  }
+  .mark svg { width: 22px; height: 22px; }
+  .brand h1 {
+    margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em;
+    line-height: 1.1;
+  }
+  .brand .sub {
+    font-family: var(--f-mono);
+    font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .pill-live {
+    font-family: var(--f-mono); font-size: 11px; letter-spacing: .05em;
+    color: var(--lo-ink); background: var(--lo-soft);
+    border: 1px solid color-mix(in srgb, var(--lo) 34%, transparent);
+    padding: 5px 9px; border-radius: 999px; display: inline-flex; gap: 7px; align-items: center;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lo); box-shadow: 0 0 0 0 var(--lo); }
+  @media (prefers-reduced-motion: no-preference) {
+    .dot { animation: pulse 2.4s ease-out infinite; }
+    @keyframes pulse { 0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lo) 55%,transparent);} 70%{box-shadow:0 0 0 7px transparent;} 100%{box-shadow:0 0 0 0 transparent;} }
+  }
+  .tbtn {
+    font: inherit; font-size: 13px; cursor: pointer;
+    background: var(--surface-2); color: var(--ink-2);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 11px; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tbtn:hover { border-color: var(--line-strong); color: var(--ink); }
+  .tbtn svg { width: 15px; height: 15px; }
+
+  /* ---- KPI row ---- */
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 22px 0 8px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 15px 16px; box-shadow: var(--shadow);
+  }
+  .kpi .label {
+    font-family: var(--f-mono); font-size: 11px; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--ink-3);
+  }
+  .kpi .val {
+    font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi .val small { font-size: 14px; font-weight: 600; color: var(--ink-3); }
+  .kpi.flag .val { color: var(--hi-ink); }
+  .kpi .trend { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
+  .kpi .trend b { color: var(--lo-ink); }
+
+  /* ---- section heading ---- */
+  .sec-head { display: flex; align-items: baseline; gap: 10px; margin: 26px 2px 12px; }
+  .sec-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .sec-head .meta { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); letter-spacing: .04em; }
+
+  /* ---- inbox + detail ---- */
+  .board { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  .inbox { display: flex; flex-direction: column; gap: 8px; }
+  .mail {
+    position: relative; text-align: left; width: 100%; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 13px 14px 13px 17px; display: block; font: inherit; color: inherit;
+    transition: border-color .12s, transform .12s;
+  }
+  .mail::before {
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px;
+    border-radius: 0 3px 3px 0; background: var(--sev, var(--line-strong));
+  }
+  .mail:hover { border-color: var(--line-strong); }
+  .mail:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mail[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .mail.other { opacity: .72; }
+  .mail .row1 { display: flex; align-items: center; gap: 8px; }
+  .mail .from { font-weight: 600; font-size: 13.5px; letter-spacing: -.01em; }
+  .mail .time { margin-left: auto; font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+  .mail .subj { font-size: 13px; color: var(--ink-2); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mail .chips { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+
+  .chip {
+    font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
+    padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink-2);
+    background: var(--surface-2); white-space: nowrap;
+  }
+  .chip.cat { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 26%, transparent); }
+  .sev-hi { --sev: var(--hi); }
+  .sev-med { --sev: var(--med); }
+  .sev-lo { --sev: var(--lo); }
+  .chip.u-hi { color: var(--hi-ink); background: var(--hi-soft); border-color: color-mix(in srgb, var(--hi) 34%, transparent); }
+  .chip.u-med { color: var(--med-ink); background: var(--med-soft); border-color: color-mix(in srgb, var(--med) 34%, transparent); }
+  .chip.u-lo { color: var(--lo-ink); background: var(--lo-soft); border-color: color-mix(in srgb, var(--lo) 34%, transparent); }
+
+  /* ---- detail panel ---- */
+  .detail {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    box-shadow: var(--shadow); overflow: hidden; position: sticky; top: 16px;
+  }
+  .d-head { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .d-head .d-from { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .d-head .d-from strong { font-size: 15px; }
+  .d-head .d-addr { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-3); }
+  .d-head .d-subj { font-size: 15px; font-weight: 600; margin-top: 8px; letter-spacing: -.01em; }
+  .d-head .d-chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+  .d-body { padding: 6px 18px 18px; }
+  .block { padding: 15px 0; border-bottom: 1px dashed var(--line); }
+  .block:last-child { border-bottom: 0; }
+  .block > .btitle {
+    font-family: var(--f-mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--ink-3); display: flex; align-items: center; gap: 8px; margin-bottom: 9px;
+  }
+  .block > .btitle .cc { color: var(--accent); font-weight: 700; }
+  .summary { font-size: 14px; color: var(--ink); }
+
+  .todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .todos li {
+    display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
+  }
+  .todos .cbx { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--line-strong); margin-top: 2px; }
+  .todos .task { font-size: 13.5px; }
+  .todos .who { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); margin-top: 2px; letter-spacing: .02em; }
+  .todos .due { font-family: var(--f-mono); font-size: 11px; color: var(--med-ink); background: var(--med-soft); border: 1px solid color-mix(in srgb,var(--med) 30%,transparent); padding: 2px 7px; border-radius: 999px; white-space: nowrap; align-self: start; }
+
+  .draft {
+    background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 13px 14px; font-size: 13.5px; white-space: pre-wrap; color: var(--ink);
+  }
+  .draft-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 8px 13px;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  }
+  .btn.ghost { background: transparent; color: var(--accent-ink); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .draft-note { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); margin-left: auto; }
+
+  .source { font-size: 13px; color: var(--ink-2); }
+  .source blockquote {
+    margin: 0; padding: 8px 12px; border-left: 3px solid var(--line-strong);
+    background: var(--surface-2); border-radius: 0 6px 6px 0; color: var(--ink-2); font-style: italic;
+  }
+  .cite { font-family: var(--f-mono); font-size: 11px; color: var(--accent-ink); margin-top: 6px; }
+
+  .none-note {
+    font-size: 13px; color: var(--ink-2); background: var(--surface-2);
+    border: 1px dashed var(--line-strong); border-radius: 8px; padding: 12px 14px;
+  }
+
+  /* ---- tracker table ---- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+  thead th {
+    text-align: left; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-3); padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--surface-2);
+  }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody td.proj { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink); white-space: nowrap; }
+  tbody td.who { color: var(--ink); font-weight: 600; }
+  .status { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface-2); white-space: nowrap; }
+  .status.new { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb,var(--accent) 26%,transparent); }
+  .u-tag { font-family: var(--f-mono); font-size: 11px; }
+  .u-tag.hi { color: var(--hi-ink); } .u-tag.med { color: var(--med-ink); } .u-tag.lo { color: var(--lo-ink); }
+
+  footer {
+    margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  footer .badge {
+    font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase;
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 8px; color: var(--ink-2);
+  }
+  footer a { color: var(--accent-ink); }
+
+  @media (max-width: 880px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .board { grid-template-columns: 1fr; }
+    .detail { position: static; }
+  }
+  @media (max-width: 520px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 11h.01"/><path d="M15 11h.01"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Back-Office Command Center</h1>
+        <div class="sub">Contractor Ops &middot; Powered by Claude</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill-live"><span class="dot"></span>INBOX SYNCED &middot; 08:14</span>
+      <button class="tbtn" id="themeBtn" type="button" aria-label="Toggle light/dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1M12 20v1M4.2 4.2l.7.7M19.1 19.1l.7.7M3 12h1M20 12h1M4.2 19.8l.7-.7M19.1 4.9l.7-.7"/><circle cx="12" cy="12" r="4"/></svg>
+        <span id="themeLbl">Dark</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">Triaged today</div>
+      <div class="val">24</div>
+      <div class="trend">across 3 active jobs</div>
+    </div>
+    <div class="kpi flag">
+      <div class="label">Needs your attention</div>
+      <div class="val">5</div>
+      <div class="trend">high-urgency, surfaced to top</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Draft replies ready</div>
+      <div class="val">19</div>
+      <div class="trend">awaiting your review &mdash; none auto-sent</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Admin time saved / wk</div>
+      <div class="val">6.5<small> hrs</small></div>
+      <div class="trend"><b>&#8593;</b> reading, sorting &amp; first drafts</div>
+    </div>
+  </div>
+
+  <div class="sec-head">
+    <h2>Inbox triage</h2>
+    <span class="meta" id="inboxMeta">6 shown &middot; sorted by urgency</span>
+  </div>
+
+  <div class="board">
+    <div class="inbox" id="inbox" role="list" aria-label="Triaged emails"></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </div>
+
+  <div class="sec-head">
+    <h2>Project Admin Tracker</h2>
+    <span class="meta">mirrors the Google Sheet the workflow writes to</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>From</th><th>Project</th><th>Category</th><th>Urgency</th><th>Summary</th><th>Owner &middot; Due</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="trackerBody"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span class="badge">Prototype</span>
+    <span>Concept demo populated with representative construction back-office email. The live engine is an n8n workflow that reads the real inbox, classifies with <strong>Claude Sonnet&nbsp;5</strong>, writes each row to a Google Sheet, and stores a draft reply in Gmail &mdash; nothing is sent automatically.</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- theme toggle ----
+  var root = document.documentElement, tb = document.getElementById("themeBtn"), tl = document.getElementById("themeLbl");
+  function apply(mode) {
+    root.setAttribute("data-theme", mode);
+    tl.textContent = mode === "dark" ? "Light" : "Dark";
+  }
+  var initialDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  apply(initialDark ? "dark" : "light");
+  tb.addEventListener("click", function () {
+    apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // ---- data: real construction back-office email, triaged to Claude-quality output ----
+  var MAIL = [
+    {
+      id: "m1", urgency: "High", category: "Inspector", project: "MAPLE-RIDGE / B3",
+      from: "Dana Whitfield", addr: "d.whitfield@countybuilding.gov", time: "07:52",
+      subject: "Framing inspection — need a firm date for Bldg 3, Level 2",
+      body: "The framing inspection request for Building 3 came through with the level left blank. I can do Wednesday AM or Thursday AM this week. Whichever you confirm by end of day, I'll lock it in — otherwise the next opening is the following Tuesday. Sheathing needs to stay open until I sign off.",
+      summary: "County inspector Dana Whitfield is holding two framing-inspection slots (Wed AM / Thu AM) for Maple Ridge Bldg 3 Level 2 and needs a confirmed date by end of day, or the next opening slips to next Tuesday. Sheathing must stay open until sign-off — this gates the drywall crew.",
+      todos: [
+        { task: "Confirm Wed or Thu AM framing inspection with the county", who: "You / Site super", due: "Today EOD" },
+        { task: "Tell the drywall sub not to close walls on B3-L2 until sign-off", who: "Site super", due: "Today" }
+      ],
+      reply: "Hi Dana,\n\nThanks for holding the slots. Let's lock in Wednesday AM for the Building 3, Level 2 framing inspection. Sheathing will stay open and the level will be cleared and accessible for you.\n\nI'll have our site superintendent on site to walk it with you. Let me know if anything changes on your end.\n\nBest,\n[Your Name]\n[Your Company]",
+      cite: "“I can do Wednesday AM or Thursday AM this week… otherwise the next opening is the following Tuesday.” — inspector email, para. 1"
+    },
+    {
+      id: "m2", urgency: "High", category: "Supplier", project: "MAPLE-RIDGE / B3",
+      from: "Coastal Lumber & Supply", addr: "orders@coastal-lumber.com", time: "07:31",
+      subject: "PO-4471 delivery pushed 3 days + price adjustment",
+      body: "Heads up on PO-4471 (engineered joists + LVL for Maple Ridge). Mill delay pushes delivery from Thursday to next Tuesday. Also, the LVL line has gone up 6% since the quote — revised total is $18,940 vs $17,870. Need your go-ahead on the new price to release the order.",
+      summary: "Coastal Lumber says PO-4471 (engineered joists + LVL for Maple Ridge B3) slips from Thursday to next Tuesday, and the LVL price rose 6% — revised total $18,940 vs the quoted $17,870 (+$1,070). They need approval on the new price to release the order. The 3-day slip likely collides with the framing schedule above.",
+      todos: [
+        { task: "Approve or renegotiate the +$1,070 LVL price on PO-4471", who: "You", due: "Today" },
+        { task: "Re-sequence framing crew around Tuesday delivery (conflicts w/ inspection)", who: "Site super", due: "Tomorrow" }
+      ],
+      reply: "Hi,\n\nThanks for the heads-up on PO-4471. Before I approve the revised $18,940, can you confirm the 6% increase is locked and won't move again before delivery? If so, we'll proceed.\n\nThe Tuesday delivery is tight against our framing inspection — can the joists ship separately and earlier if the LVL is what's delayed? Let me know what's possible.\n\nThanks,\n[Your Name]\n[Your Company]",
+      cite: "“revised total is $18,940 vs $17,870… delivery from Thursday to next Tuesday.” — supplier email, para. 1"
+    },
+    {
+      id: "m3", urgency: "Medium", category: "Subcontractor", project: "HARBORVIEW / KIT",
+      from: "Miguel Santos — Santos Electric", addr: "miguel@santoselectric.co", time: "09:06",
+      subject: "Which drawing revision for the Harborview kitchen circuits?",
+      body: "Quick one before we rough-in tomorrow: the panel schedule I have is Rev B but the island layout on the floor plan looks like Rev C (extra 20A for the second dishwasher). Which one is current? Don't want to pull the wrong home runs.",
+      summary: "Electrical sub Miguel Santos is about to rough-in the Harborview kitchen and found a conflict: his panel schedule is Rev B but the floor plan appears to be Rev C (adds a 20A circuit for a second dishwasher). He needs the current revision confirmed before pulling home runs tomorrow.",
+      todos: [
+        { task: "Confirm current drawing revision (B vs C) with the designer", who: "You / PM", due: "Before tomorrow AM" },
+        { task: "Reissue the correct panel schedule to Santos Electric", who: "PM", due: "Today" }
+      ],
+      reply: "Hi Miguel,\n\nGood catch. Let me confirm with the designer which is current before you pull anything — I don't want you rerunning circuits either. I'll have an answer to you today so you're clear for tomorrow's rough-in.\n\nIf it's Rev C, I'll get you the updated panel schedule with the second dishwasher circuit added.\n\nThanks,\n[Your Name]\n[Your Company]",
+      cite: "“The panel schedule I have is Rev B but the island layout… looks like Rev C.” — subcontractor email, para. 1"
+    },
+    {
+      id: "m4", urgency: "Medium", category: "Client", project: "HARBORVIEW / KIT",
+      from: "Karen Delgado (Owner)", addr: "karen.delgado@gmail.com", time: "08:40",
+      subject: "Change to the backsplash tile — will it push the date?",
+      body: "We'd like to switch the backsplash from the subway tile to the handmade zellige we saw. I know it's a change. Two questions: what's the cost difference, and does it move our completion date? We're hosting the first weekend of next month and are nervous about timing.",
+      summary: "Homeowner Karen Delgado wants to change the Harborview backsplash to handmade zellige tile and is asking for the cost delta and any schedule impact — she has a hard hosting deadline the first weekend of next month. Zellige has longer lead times and needs more labor, so both cost and schedule are likely affected.",
+      todos: [
+        { task: "Price the zellige change order (material + added labor)", who: "Estimator", due: "This week" },
+        { task: "Check zellige lead time against the completion date", who: "PM", due: "This week" }
+      ],
+      reply: "Hi Karen,\n\nGreat choice — zellige will look beautiful in that kitchen. It is a change, so let me get you real numbers rather than a guess: I'll price the material and the extra labor it takes to set, and check the lead time against your completion date.\n\nI'll have a written change order to you by the end of the week so you can decide with the hosting weekend in mind. We'll be straight with you if it risks the date.\n\nWarm regards,\n[Your Name]\n[Your Company]",
+      cite: "“What's the cost difference, and does it move our completion date?” — owner email, para. 1"
+    },
+    {
+      id: "m5", urgency: "Low", category: "Client", project: "OAKMONT / TI",
+      from: "Priya Nair — Oakmont Dental", addr: "priya@oakmontdental.com", time: "10:15",
+      subject: "When is the next progress draw due?",
+      body: "No rush — just planning cash flow on our end. Can you remind me when the next progress payment is scheduled and roughly what it covers? Thanks for keeping the office TI on track.",
+      summary: "Client Priya Nair (Oakmont Dental TI) is asking a low-urgency, planning-only question about the timing and scope of the next progress draw. No action blocked; just needs the schedule-of-values milestone and expected date.",
+      todos: [
+        { task: "Send next draw date + covered milestones from the schedule of values", who: "You / Bookkeeper", due: "This week" }
+      ],
+      reply: "Hi Priya,\n\nHappy to help you plan. Your next progress draw is scheduled at the end of this month, tied to completion of framing and rough-in MEP per our schedule of values — roughly 30% of the contract. I'll send the formal draw request with the breakdown a few days ahead so there are no surprises.\n\nGlad the TI is running smoothly on your end too.\n\nBest,\n[Your Name]\n[Your Company]",
+      cite: "“Remind me when the next progress payment is scheduled and roughly what it covers.” — client email, para. 1"
+    },
+    {
+      id: "m6", urgency: "Low", category: "Other", project: "—",
+      from: "BuildTech Expo", addr: "newsletter@buildtechexpo.com", time: "06:20",
+      subject: "🔥 Last chance: 40% off early-bird passes!",
+      body: "Don't miss the biggest construction tech event of the year. Early-bird pricing ends Friday. Register now for keynotes, demos, and networking...",
+      summary: "Marketing newsletter — not related to any active job. Claude classified it as Other and did not draft a reply or create a tracker row, so it stays out of your working queue.",
+      todos: [],
+      reply: null,
+      cite: null
+    }
+  ];
+
+  var UMAP = { High: { s: "sev-hi", u: "u-hi", t: "hi" }, Medium: { s: "sev-med", u: "u-med", t: "med" }, Low: { s: "sev-lo", u: "u-lo", t: "lo" } };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---- render inbox ----
+  var inbox = document.getElementById("inbox");
+  MAIL.forEach(function (m, i) {
+    var um = UMAP[m.urgency];
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "mail " + um.s + (m.category === "Other" ? " other" : "");
+    b.setAttribute("role", "listitem");
+    b.setAttribute("data-id", m.id);
+    b.setAttribute("aria-current", i === 0 ? "true" : "false");
+    b.innerHTML =
+      '<div class="row1"><span class="from">' + esc(m.from) + '</span><span class="time">' + esc(m.time) + '</span></div>' +
+      '<div class="subj">' + esc(m.subject) + '</div>' +
+      '<div class="chips"><span class="chip cat">' + esc(m.category) + '</span>' +
+      '<span class="chip ' + um.u + '">' + esc(m.urgency) + '</span>' +
+      (m.project !== "—" ? '<span class="chip">' + esc(m.project) + '</span>' : '') + '</div>';
+    b.addEventListener("click", function () { select(m.id); });
+    inbox.appendChild(b);
+  });
+
+  // ---- render detail ----
+  var detail = document.getElementById("detail");
+  function select(id) {
+    var m = MAIL.filter(function (x) { return x.id === id; })[0];
+    if (!m) return;
+    Array.prototype.forEach.call(inbox.children, function (c) {
+      c.setAttribute("aria-current", c.getAttribute("data-id") === id ? "true" : "false");
+    });
+    var um = UMAP[m.urgency];
+    var html =
+      '<div class="d-head">' +
+        '<div class="d-from"><strong>' + esc(m.from) + '</strong><span class="d-addr">' + esc(m.addr) + '</span></div>' +
+        '<div class="d-subj">' + esc(m.subject) + '</div>' +
+        '<div class="d-chips"><span class="chip cat">' + esc(m.category) + '</span>' +
+          '<span class="chip ' + um.u + '">Urgency: ' + esc(m.urgency) + '</span>' +
+          (m.project !== "—" ? '<span class="chip">' + esc(m.project) + '</span>' : '') + '</div>' +
+      '</div><div class="d-body">';
+
+    html += '<div class="block"><div class="btitle"><span class="cc">&#9679;</span> Claude summary</div><div class="summary">' + esc(m.summary) + '</div></div>';
+
+    if (m.todos.length) {
+      html += '<div class="block"><div class="btitle"><span class="cc">&#9679;</span> Extracted action items</div><ul class="todos">';
+      m.todos.forEach(function (t) {
+        html += '<li><span class="cbx" aria-hidden="true"></span><div><div class="task">' + esc(t.task) + '</div><div class="who">' + esc(t.who) + '</div></div><span class="due">' + esc(t.due) + '</span></li>';
+      });
+      html += '</ul></div>';
+    }
+
+    if (m.reply) {
+      html += '<div class="block"><div class="btitle"><span class="cc">&#9679;</span> Draft reply &mdash; saved to Gmail drafts</div>' +
+        '<div class="draft">' + esc(m.reply) + '</div>' +
+        '<div class="draft-actions"><button class="btn" type="button">Review &amp; send</button><button class="btn ghost" type="button">Edit</button><span class="draft-note">Not auto-sent</span></div></div>';
+    } else {
+      html += '<div class="block"><div class="btitle"><span class="cc">&#9679;</span> Draft reply</div><div class="none-note">Classified as <strong>Other</strong> (marketing / non-project). No draft created and no tracker row written &mdash; kept out of your working queue.</div></div>';
+    }
+
+    if (m.cite) {
+      html += '<div class="block"><div class="btitle"><span class="cc">&#9679;</span> Grounded in the source</div><div class="source"><blockquote>' + esc(m.cite.split(" — ")[0]) + '</blockquote><div class="cite">' + esc(m.cite.split(" — ")[1] || "") + '</div></div></div>';
+    }
+
+    html += '</div>';
+    detail.innerHTML = html;
+  }
+  select("m1");
+
+  // ---- render tracker (skip 'Other') ----
+  var tbody = document.getElementById("trackerBody");
+  MAIL.filter(function (m) { return m.category !== "Other"; }).forEach(function (m) {
+    var um = UMAP[m.urgency];
+    var first = m.todos[0] || { who: "—", due: "—" };
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td>Jul 13</td>' +
+      '<td class="who">' + esc(m.from.split(" — ")[0].split(" (")[0]) + '</td>' +
+      '<td class="proj">' + esc(m.project) + '</td>' +
+      '<td>' + esc(m.category) + '</td>' +
+      '<td><span class="u-tag ' + um.t + '">' + esc(m.urgency) + '</span></td>' +
+      '<td>' + esc(m.summary.length > 96 ? m.summary.slice(0, 96) + "…" : m.summary) + '</td>' +
+      '<td class="proj">' + esc(first.who) + ' &middot; ' + esc(first.due) + '</td>' +
+      '<td><span class="status new">New</span></td>';
+    tbody.appendChild(tr);
+  });
+})();
+</script>
