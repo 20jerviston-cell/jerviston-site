@@ -1,0 +1,38 @@
+---
+import { Picture } from 'astro:assets';
+import heroAutomationEngine from '../assets/hero-automation-engine.png';
+---
+
+<section class="hero-stage" aria-labelledby="hero-title">
+  <Picture
+    src={heroAutomationEngine}
+    formats={['avif', 'webp']}
+    widths={[768, 1280, 1920, 2560]}
+    sizes="100vw"
+    alt="Abstract automation engine with connected cyan signal channels"
+    loading="eager"
+    fetchpriority="high"
+    class="hero-media"
+  />
+  <div class="hero-shade" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="hero-kicker" data-hero-enter="1" aria-hidden="true">
+      <span>Borneo AI Lab</span>
+      <span>n8n systems</span>
+    </div>
+
+    <div class="hero-copy">
+      <h1 id="hero-title" data-hero-enter="1">
+        <span>Less admin.</span>
+        <span>Faster follow-up.</span>
+        <span>Fewer dropped handoffs.</span>
+      </h1>
+
+      <div class="hero-support" data-hero-enter="2">
+        <p>I build and maintain n8n systems for recruiting agencies, B2B marketing agencies, and high-ticket coaches.</p>
+        <a href="#contact">Book a consultation</a>
+      </div>
+    </div>
+  </div>
+</section>

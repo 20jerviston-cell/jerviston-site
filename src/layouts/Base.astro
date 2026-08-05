@@ -1,52 +1,44 @@
 ---
-/**
- * Base.astro — 整站唯一布局。
- * meta/OG 文案逐字来自 website/COPY.md(2026-08-05 修订版)→ Meta 一节。
- * 字体:Fraunces(展示)+ IBM Plex Sans(正文),Google Fonts。
- */
 import '../styles/global.css';
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#07090a" />
+    <script is:inline>
+      try {
+        const theme = new URLSearchParams(window.location.search).get('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
 
-    <title>AI Automation That Survives Month Six | n8n Systems for Recruiting, Marketing & Coaching Businesses</title>
+    <title>Borneo AI Lab | n8n Systems for Recruiting, Marketing &amp; Coaching</title>
     <meta
       name="description"
-      content="I build n8n automation systems you own outright, backed by a maintenance retainer. See working systems with real execution logs."
+      content="Cut repetitive admin, respond faster, and keep handoffs visible with maintained n8n systems built inside your own account."
     />
 
-    <!-- OG / social(逐字 COPY.md → Meta) -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://jerviston.com/" />
-    <meta property="og:title" content="Most AI automation providers sell the build. I sell the outcome staying alive." />
+    <meta property="og:site_name" content="Borneo AI Lab" />
+    <meta property="og:title" content="Less admin. Faster follow-up. Fewer dropped handoffs." />
     <meta
       property="og:description"
-      content="Fixed scope, fixed price, client-owned n8n systems for recruiting agencies, B2B marketing agencies, and high-ticket coaches. See the working systems."
+      content="I build and maintain n8n systems for recruiting agencies, B2B marketing agencies, and high-ticket coaches."
     />
-    <meta property="og:image" content="https://jerviston.com/og/og-bg.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
 
-    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-
-    <!-- 字体 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+    <link rel="preload" href="/fonts/GeistSansVariable.woff2" as="font" type="font/woff2" crossorigin />
   </head>
 
-  <body class="bg-ink font-body text-bone antialiased">
+  <body class="bg-page font-sans text-ink antialiased">
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ember focus:px-4 focus:py-2 focus:text-ink"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-brand focus:bg-accent focus:px-4 focus:py-3 focus:text-on-accent"
     >
       Skip to main content
     </a>

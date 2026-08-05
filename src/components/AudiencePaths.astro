@@ -1,228 +1,140 @@
 ---
-/**
- * AudiencePaths.astro — 逐字 COPY.md §3 三个受众 tab。
- * 纯 CSS radio+label 状态机(结构与状态机逻辑照抄 website/reference,
- * 这是刻意的可靠性设计,不改成 JS 驱动 tabs;三个面板永远在真实 DOM 里)。
- * GSAP 只做可选的交叉淡入淡出装饰。
- */
-import { Image } from 'astro:assets';
-import imgRecruiting from '../assets/audience-recruiting.webp';
-import imgB2B from '../assets/audience-b2b-agency.webp';
-import imgCoach from '../assets/audience-coach.webp';
+import { Picture } from 'astro:assets';
+import recruitingImage from '../assets/audience-recruiting.png';
+import b2bImage from '../assets/audience-b2b-marketing.png';
+import coachingImage from '../assets/audience-coaching.png';
+
+const paths = [
+  {
+    id: 'recruiting',
+    label: 'Recruiting agency',
+    title: 'Keep candidates moving without making recruiters chase every status update.',
+    body: 'Screen applications, schedule interviews, update records, and prepare messages. A recruiter approves decisions that need human judgment.',
+    image: recruitingImage,
+    imageAlt: 'Abstract recruiting automation sorter with a manual approval gate',
+  },
+  {
+    id: 'b2b',
+    label: 'B2B marketing agency',
+    title: 'Route inbound signals while they are still useful.',
+    body: 'Enrich, score, and write the record to your CRM, then prepare the next follow-up. Your team controls who gets contacted.',
+    image: b2bImage,
+    imageAlt: 'Abstract signal router combining multiple inputs into one path',
+  },
+  {
+    id: 'coach',
+    label: 'High-ticket coach',
+    title: 'Protect paid coaching time from repeat admin.',
+    body: 'Handle onboarding steps, reminders, records, reports, and routine follow-up. You stay in the conversation where judgment matters.',
+    image: coachingImage,
+    imageAlt: 'Abstract circular follow-up system ending in a human control',
+  },
+];
 ---
 
-<section id="audience-paths" class="relative border-t border-graphite/25 px-6 py-20 md:px-16" aria-labelledby="audience-h2">
-  <div class="mx-auto max-w-5xl">
-    <h2 id="audience-h2" class="mb-10 font-display text-3xl md:text-5xl">Built for how you actually work</h2>
+<section id="audience-paths" class="audience-section section-shell" aria-labelledby="audience-title">
+  <div class="section-inner">
+    <header class="audience-heading" data-section-enter>
+      <p class="section-index" aria-hidden="true">03</p>
+      <h2 id="audience-title">Choose the work you want back.</h2>
+    </header>
 
-    <div class="audience-tabs" data-audience-tabs>
-      <input type="radio" name="audience" id="audience-1" class="sr-only peer/a1" checked aria-describedby="audience-panel-1" />
-      <input type="radio" name="audience" id="audience-2" class="sr-only peer/a2" aria-describedby="audience-panel-2" />
-      <input type="radio" name="audience" id="audience-3" class="sr-only peer/a3" aria-describedby="audience-panel-3" />
-
-      <div role="radiogroup" aria-label="Choose your audience" class="mb-8 flex flex-wrap gap-3">
-        <label
-          for="audience-1"
-          class="audience-tab-label cursor-pointer rounded-md border border-graphite/40 px-5 py-2 font-body text-sm text-bone/80 transition-colors hover:border-ember/60 peer-focus-visible/a1:outline peer-focus-visible/a1:outline-2 peer-focus-visible/a1:outline-offset-2"
-        >
-          I run a recruiting agency
-        </label>
-        <label
-          for="audience-2"
-          class="audience-tab-label cursor-pointer rounded-md border border-graphite/40 px-5 py-2 font-body text-sm text-bone/80 transition-colors hover:border-ember/60 peer-focus-visible/a2:outline peer-focus-visible/a2:outline-2 peer-focus-visible/a2:outline-offset-2"
-        >
-          I run a B2B marketing agency
-        </label>
-        <label
-          for="audience-3"
-          class="audience-tab-label cursor-pointer rounded-md border border-graphite/40 px-5 py-2 font-body text-sm text-bone/80 transition-colors hover:border-ember/60 peer-focus-visible/a3:outline peer-focus-visible/a3:outline-2 peer-focus-visible/a3:outline-offset-2"
-        >
-          I coach at a high-ticket price point
-        </label>
+    <div class="audience-experience" data-audience-tabs>
+      <div class="audience-tabs" role="tablist" aria-label="Choose a business type">
+        {paths.map((path, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${path.id}`}
+            aria-controls={`panel-${path.id}`}
+            aria-selected={index === 0 ? 'true' : 'false'}
+            tabindex={index === 0 ? '0' : '-1'}
+            data-tab={path.id}
+            class="audience-tab"
+          >
+            <span aria-hidden="true">0{index + 1}</span>
+            {path.label}
+          </button>
+        ))}
       </div>
 
-      <!-- ============ Panel 1: Recruiting ============ -->
-      <div id="audience-panel-1" role="region" aria-labelledby="audience-1" class="audience-panel audience-panel-1 font-body">
-        <div class="grid items-start gap-10 md:grid-cols-2">
-          <div>
-            <p class="font-display text-xl leading-snug text-bone md:text-2xl">
-              Your bottleneck isn't finding candidates, it's following up with them fast enough before they go cold.
-            </p>
-            <p class="mt-5 text-sm leading-relaxed text-bone/80">
-              Only about 6% of firms have automated more than 75% of their hiring process, and candidates
-              increasingly experience automated hiring as impersonal.
-            </p>
-            <p class="mt-2 text-xs text-graphite">Source: HeroHunt.ai and Aqore, staffing industry automation research (2026).</p>
-
-            <ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-bone/80">
-              <li>Inbound lead arrives</li>
-              <li>Candidate or client data gets enriched automatically</li>
-              <li>The lead is scored</li>
-              <li>It's routed to a recruiter with full context already attached</li>
-            </ol>
-
-            <p class="mt-6 text-sm leading-relaxed text-bone/85">
-              An automation that speeds up your response time without making candidates feel like they're talking to
-              a bot. WhatsApp-first, because that's where most of your candidate conversations already happen, with a
-              recruiter still in the loop for anything that needs a human read.
-            </p>
-
-            <a href="#proof" class="mt-6 inline-block font-body text-sm text-ember underline-offset-4 hover:underline">
-              See a lead-scoring system like this in the proof section →
-            </a>
-          </div>
-          <Image
-            src={imgRecruiting}
-            alt="A recruiter reviewing candidate profiles on a laptop, with an automated messaging thread visible on a phone beside it."
-            widths={[640, 1024, 1600]}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            class="rounded-lg border border-graphite/25"
-          />
-        </div>
-      </div>
-
-      <!-- ============ Panel 2: B2B marketing ============ -->
-      <div id="audience-panel-2" role="region" aria-labelledby="audience-2" class="audience-panel audience-panel-2 font-body">
-        <div class="grid items-start gap-10 md:grid-cols-2">
-          <div>
-            <p class="font-display text-xl leading-snug text-bone md:text-2xl">
-              Your team knows the market. What's missing is the technical wiring between the tools you already use.
-            </p>
-            <p class="mt-5 text-sm leading-relaxed text-bone/80">
-              Agencies consistently report that the gap isn't strategy, it's having the technical resource to connect
-              signal, scoring, enrichment, personalization, CRM, and sales follow-up into one working chain.
-            </p>
-            <p class="mt-2 text-xs text-graphite">Source: G2 Learn and GrowLeads, B2B marketing automation research (2026).</p>
-
-            <ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-bone/80">
-              <li>Signal comes in</li>
-              <li>Lead gets scored</li>
-              <li>Lead gets enriched</li>
-              <li>Outreach gets personalized</li>
-              <li>Record lands in the CRM and routes to sales follow-up</li>
-            </ol>
-
-            <p class="mt-6 text-sm leading-relaxed text-bone/85">
-              The connective plumbing between what your team already knows about a prospect and what your client's
-              sales team actually sees in their CRM. This can be delivered white-labeled, running behind your own
-              agency's brand, with no mention of who built it.
-            </p>
-
-            <a href="#proof" class="mt-6 inline-block font-body text-sm text-ember underline-offset-4 hover:underline">
-              See the CRM lead-qualification systems in the proof section →
-            </a>
-          </div>
-          <Image
-            src={imgB2B}
-            alt="A marketing team's dashboard showing connected data flowing between separate tools into one pipeline."
-            widths={[640, 1024, 1600]}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            class="rounded-lg border border-graphite/25"
-          />
-        </div>
-      </div>
-
-      <!-- ============ Panel 3: High-ticket coach ============ -->
-      <div id="audience-panel-3" role="region" aria-labelledby="audience-3" class="audience-panel audience-panel-3 font-body">
-        <div class="grid items-start gap-10 md:grid-cols-2">
-          <div>
-            <p class="font-display text-xl leading-snug text-bone md:text-2xl">
-              Your funnel isn't the problem. What's eating your week is everything that happens between sessions.
-            </p>
-            <p class="mt-5 text-sm leading-relaxed text-bone/80">
-              Coaching businesses with roughly 100 to 500 clients lose an estimated 23 hours a week to admin work,
-              and 70 to 85% of that admin is automatable.
-            </p>
-            <p class="mt-2 text-xs text-graphite">Source: Simply.Coach and FitBudd, coaching business automation research (2026).</p>
-
-            <ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-bone/80">
-              <li>Client action or milestone triggers a check</li>
-              <li>System checks in or follows up automatically</li>
-              <li>Session notes or progress get logged</li>
-              <li>Report or reminder goes out</li>
-            </ol>
-
-            <p class="mt-6 text-sm leading-relaxed text-bone/85">
-              n8n as the glue between your course platform and your CRM, filling the gap that neither one covers on
-              its own. WhatsApp-first, because that's where your clients already expect to hear from you.
-            </p>
-
-            <a href="#proof" class="mt-6 inline-block font-body text-sm text-ember underline-offset-4 hover:underline">
-              See a working admin-automation system in the proof section →
-            </a>
-          </div>
-          <Image
-            src={imgCoach}
-            alt="A coach checking a phone with a WhatsApp conversation open, a client session calendar visible in the background."
-            widths={[640, 1024, 1600]}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            class="rounded-lg border border-graphite/25"
-          />
-        </div>
+      <div class="audience-panels">
+        {paths.map((path, index) => (
+          <article
+            role="tabpanel"
+            id={`panel-${path.id}`}
+            aria-labelledby={`tab-${path.id}`}
+            data-panel={path.id}
+            data-active={index === 0 ? 'true' : 'false'}
+            class="audience-panel"
+          >
+            <Picture
+              src={path.image}
+              formats={['avif', 'webp']}
+              widths={[640, 960, 1440, 1920]}
+              sizes="(min-width: 1024px) 78vw, 100vw"
+              alt={path.imageAlt}
+              loading="lazy"
+              class="audience-media"
+            />
+            <div class="audience-media-shade" aria-hidden="true"></div>
+            <div class="audience-copy">
+              <p>{path.label}</p>
+              <h3>{path.title}</h3>
+              <p>{path.body}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   </div>
 </section>
 
-<style>
-  /* 纯 CSS 选中态切换(照抄参考实现):三面板共享同一 grid 区域叠放,
-     visibility+opacity 控制可见性,容器高度取三者最大,切换不抖动。
-     visibility:hidden 而不是 display:none:内容不离开可访问性树,
-     Ctrl+F 页内查找也能找到未选中面板里的文字。 */
-  .audience-tabs {
-    display: grid;
-  }
-
-  .audience-panel {
-    grid-area: 1 / 1;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 200ms ease-out;
-  }
-
-  #audience-1:checked ~ .audience-panel-1,
-  #audience-2:checked ~ .audience-panel-2,
-  #audience-3:checked ~ .audience-panel-3 {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  #audience-1:checked ~ div .audience-tab-label[for='audience-1'],
-  #audience-2:checked ~ div .audience-tab-label[for='audience-2'],
-  #audience-3:checked ~ div .audience-tab-label[for='audience-3'] {
-    font-weight: 600;
-    border-color: theme('colors.ember');
-    color: theme('colors.bone');
-  }
-</style>
-
 <script>
-  /**
-   * GSAP 交叉淡入淡出增强层(可选装饰):只动 opacity,绝不碰
-   * visibility/display——那是上面 CSS :checked 规则的职责。这段脚本完全不
-   * 执行时,纯 CSS 状态机依然完整可用。
-   */
-  (async () => {
-    if (typeof window === 'undefined') return;
-    const container = document.querySelector('[data-audience-tabs]');
-    if (!container) return;
+  (() => {
+    const root = document.querySelector('[data-audience-tabs]');
+    if (!(root instanceof HTMLElement)) return;
 
-    const { gsap } = await import('gsap');
+    const tabs = Array.from(root.querySelectorAll('[role="tab"]')).filter(
+      (tab): tab is HTMLButtonElement => tab instanceof HTMLButtonElement,
+    );
+    const panels = Array.from(root.querySelectorAll('[role="tabpanel"]')).filter(
+      (panel): panel is HTMLElement => panel instanceof HTMLElement,
+    );
+    if (!tabs.length || !panels.length) return;
 
-    const radios = container.querySelectorAll('input[name="audience"]');
-    const panelMap = {
-      'audience-1': container.querySelector('#audience-panel-1'),
-      'audience-2': container.querySelector('#audience-panel-2'),
-      'audience-3': container.querySelector('#audience-panel-3'),
+    root.dataset.enhanced = 'true';
+
+    const activate = (tab: HTMLButtonElement, focus = false) => {
+      const value = tab.dataset.tab ?? '';
+      tabs.forEach((item) => {
+        const selected = item === tab;
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach((panel) => {
+        const selected = panel.dataset.panel === value;
+        panel.hidden = !selected;
+        panel.dataset.active = String(selected);
+      });
+      document.dispatchEvent(new CustomEvent('audience-change', { detail: { value } }));
+      if (focus) tab.focus();
     };
 
-    radios.forEach((radio) => {
-      radio.addEventListener('change', () => {
-        if (!(radio instanceof HTMLInputElement) || !radio.checked) return;
-        const panel = panelMap[radio.id];
-        if (!panel) return;
-        gsap.fromTo(panel, { opacity: 0.4 }, { opacity: 1, duration: 0.25, ease: 'power1.out' });
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activate(tab));
+      tab.addEventListener('keydown', (event) => {
+        let nextIndex = index;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        activate(tabs[nextIndex], true);
       });
     });
+
+    activate(tabs[0]);
   })();
 </script>

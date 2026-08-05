@@ -1,11 +1,9 @@
 ---
-/**
- * index.astro — 整页组装(顺序锁死,BRIEF §5):
- * hero film → positioning statement → three audience paths → proof layer → CTA form → footer
- */
 import Base from '../layouts/Base.astro';
-import HeroScrollFilm from '../components/HeroScrollFilm.astro';
-import PositioningStatement from '../components/PositioningStatement.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Hero from '../components/Hero.astro';
+import CostSection from '../components/CostSection.astro';
+import SystemValue from '../components/SystemValue.astro';
 import AudiencePaths from '../components/AudiencePaths.astro';
 import ProofLayer from '../components/ProofLayer.astro';
 import ContactForm from '../components/ContactForm.astro';
@@ -13,27 +11,14 @@ import SiteFooter from '../components/SiteFooter.astro';
 ---
 
 <Base>
-  <HeroScrollFilm
-    desktopFramesBase="/frames/desktop"
-    mobileFramesBase="/frames/mobile"
-    desktopFrameCount={110}
-    mobileFrameCount={70}
-    posterSrc="/frames/desktop/frame-0000.webp"
-  />
-
-  <noscript>
-    <p class="border-b border-graphite/25 px-6 py-3 text-center font-body text-sm text-bone/80 md:px-16">
-      This site uses scripts to run its interactive demo and hero animation. You can still read everything and reach
-      me through the contact form below, which works without JavaScript.
-    </p>
-  </noscript>
-
+  <SiteHeader />
   <main id="main">
-    <PositioningStatement />
+    <Hero />
+    <CostSection />
+    <SystemValue />
     <AudiencePaths />
     <ProofLayer />
     <ContactForm />
   </main>
-
   <SiteFooter />
 </Base>
