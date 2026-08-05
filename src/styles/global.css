@@ -367,6 +367,7 @@ select {
 .value-heading h2,
 .audience-heading h2,
 .proof-heading h2,
+.founder-heading h2,
 .contact-title {
   margin: 0;
   font-size: clamp(3rem, 6.2vw, 6.6rem);
@@ -1210,12 +1211,93 @@ textarea.field-control {
   }
 }
 
+/* Founder */
+.founder-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.38fr);
+  align-items: end;
+  gap: 3rem;
+}
+
+.founder-heading .section-index {
+  grid-column: 1 / -1;
+}
+
+.founder-heading > p:last-child {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: clamp(1.1rem, 1.7vw, 1.45rem);
+  line-height: 1.55;
+  letter-spacing: -0.025em;
+}
+
+.founder-body {
+  margin-top: clamp(3.5rem, 7vw, 6rem);
+  max-width: 56rem;
+}
+
+.founder-lead {
+  margin: 0 0 1.5rem;
+  font-family: "Geist Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.founder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.founder-list li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.founder-list li p {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+}
+
+.founder-list strong {
+  font-weight: 600;
+}
+
+.founder-list a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.founder-node {
+  font-family: "Geist Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--color-accent);
+  padding-top: 0.35rem;
+}
+
+.founder-close {
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+  font-size: clamp(1.1rem, 1.7vw, 1.45rem);
+  line-height: 1.55;
+  letter-spacing: -0.025em;
+}
+
 /* Responsive */
 @media (max-width: 1023px) {
   .cost-heading,
   .audience-heading,
   .value-heading,
-  .proof-heading {
+  .proof-heading,
+  .founder-heading {
     grid-template-columns: 1fr;
   }
 
@@ -1233,6 +1315,10 @@ textarea.field-control {
   }
 
   .value-heading .section-index {
+    grid-column: auto;
+  }
+
+  .founder-heading .section-index {
     grid-column: auto;
   }
 
@@ -1330,6 +1416,7 @@ textarea.field-control {
   .value-heading h2,
   .audience-heading h2,
   .proof-heading h2,
+  .founder-heading h2,
   .contact-title {
     font-size: clamp(2.7rem, 12vw, 4rem);
   }
